@@ -1,0 +1,38 @@
+[
+  {
+    "code": "JP",
+    "name": "Japan",
+    "rainySeasons": ["SPRING", "SUMMER"],
+    "coldSeasons": ["WINTER", "FALL"],
+    "prohibitedTags": ["PROHIBITED_FOOD"],
+    "customsSummary": "Japan strictly bans meat products (including jerky/sausages) and most fresh fruits or vegetables.",
+    "advisoryTip": "Japan uses Type A/B outlets (100V) and compact hotel rooms—prefer slim carry-on bags."
+  },
+  {
+    "code": "AU",
+    "name": "Australia",
+    "rainySeasons": ["SUMMER"],
+    "coldSeasons": ["WINTER"],
+    "prohibitedTags": ["PROHIBITED_FOOD"],
+    "customsSummary": "Australia enforces strict biosecurity bans on meat, dairy, fresh produce, and seeds.",
+    "advisoryTip": "Australia uses Type I outlets (230V); pack strong sun protection for outdoor trips."
+  },
+  {
+    "code": "UK",
+    "name": "United Kingdom",
+    "rainySeasons": ["SPRING", "FALL", "WINTER"],
+    "coldSeasons": ["WINTER", "FALL"],
+    "prohibitedTags": ["PROHIBITED_FOOD"],
+    "customsSummary": "The UK restricts meat and dairy products brought from outside the EU.",
+    "advisoryTip": "Frequent rain year-round—a weather-resistant or waterproof bag and compact umbrella are recommended."
+  },
+  {
+    "code": "US",
+    "name": "United States",
+    "rainySeasons": ["SPRING"],
+    "coldSeasons": ["WINTER"],
+    "prohibitedTags": ["PROHIBITED_FOOD"],
+    "customsSummary": "US CBP restricts fresh fruits, vegetables, and certain meat products on international arrivals.",
+    "advisoryTip": "Use a TSA-approved lock on checked luggage so security can inspect without damaging zippers."
+  }
+]

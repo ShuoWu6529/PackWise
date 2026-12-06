@@ -1,0 +1,556 @@
+:root {
+  --bg: #0b1120;
+  --panel: #131c31;
+  --card: #1e293b;
+  --border: #2c3b55;
+  --text: #f1f5f9;
+  --muted: #94a3b8;
+  --accent: #38bdf8;
+  --safe: #22c55e;
+  --tight: #f59e0b;
+  --danger: #ef4444;
+  --prohibited: #dc2626;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: radial-gradient(circle at top left, #16223d 0%, var(--bg) 55%);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+.topbar {
+  background: rgba(11, 17, 32, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--border);
+  padding: 14px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.brand h1 { margin: 0; font-size: 1.35rem; color: var(--accent); letter-spacing: -0.02em; }
+.subtitle { font-size: 0.8rem; color: var(--muted); }
+
+.trip-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.trip-bar label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.72rem;
+  color: var(--muted);
+  gap: 4px;
+}
+
+select, input[type="number"], input[type="text"] {
+  background: var(--card);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 0.85rem;
+}
+
+input[type="number"] { width: 78px; }
+
+button {
+  cursor: pointer;
+  border: none;
+  border-radius: 6px;
+  padding: 7px 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.btn-primary { background: var(--accent); color: #0f172a; }
+.btn-primary:hover { filter: brightness(1.08); }
+.btn-secondary { background: #334155; color: var(--text); width: 100%; }
+.btn-secondary:hover { background: #475569; }
+.btn-mini {
+  background: rgba(51, 65, 85, 0.9);
+  color: var(--text);
+  padding: 3px 7px;
+  font-size: 0.7rem;
+}
+.btn-mini:hover { background: #475569; }
+.btn-danger { background: #7f1d1d; color: #fecaca; }
+
+.workspace {
+  display: grid;
+  grid-template-columns: 310px 1fr 330px;
+  gap: 16px;
+  padding: 16px;
+  align-items: start;
+}
+
+@media (max-width: 1180px) {
+  .workspace { grid-template-columns: 1fr; }
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.panel h2, .panel h3 { margin: 0 0 8px 0; font-size: 1rem; }
+.panel h3 { font-size: 0.9rem; margin-top: 14px; color: var(--accent); }
+.hint { margin: 0 0 10px 0; font-size: 0.78rem; color: var(--muted); }
+
+.pill {
+  background: #0f172a;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 0.75rem;
+  color: var(--accent);
+}
+
+.airline-banner {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+.airline-banner strong { color: var(--text); }
+
+/* ================= GRAPHIC LUGGAGE STAGE ================= */
+
+.bags-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(220px, 1fr));
+  gap: 18px;
+  align-items: end;
+}
+
+@media (max-width: 1380px) {
+  .bags-grid { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+}
+
+.luggage-unit {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transition: transform 0.2s ease;
+}
+
+.luggage-unit.drag-over {
+  transform: translateY(-6px) scale(1.015);
+}
+
+/* Top hardware: backpack loop OR suitcase telescoping handle */
+.luggage-hardware-top {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  margin-bottom: -2px;
+  z-index: 1;
+}
+
+/* Main physical luggage shell */
+.luggage-shell {
+  position: relative;
+  width: 100%;
+  background: linear-gradient(160deg, #25344f 0%, #172236 100%);
+  border: 3px solid #475569;
+  box-shadow:
+    inset 0 2px 10px rgba(255, 255, 255, 0.08),
+    inset 0 -8px 20px rgba(0, 0, 0, 0.45),
+    0 14px 28px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Backpack shape: domed top, fabric texture, side straps */
+.luggage-unit.PERSONAL_ITEM .luggage-shell {
+  border-radius: 44% 44% 24px 24px / 64px 64px 24px 24px;
+  background: linear-gradient(165deg, #2b3f5e 0%, #1a273e 100%);
+  border-color: #60a5fa;
+  min-height: 360px;
+}
+
+/* Carry-On Spinner shape: rounded hard-shell with vertical ribs */
+.luggage-unit.CARRY_ON .luggage-shell {
+  border-radius: 22px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.03) 0px,
+      rgba(255, 255, 255, 0.03) 14px,
+      rgba(0, 0, 0, 0.14) 14px,
+      rgba(0, 0, 0, 0.14) 22px
+    ),
+    linear-gradient(160deg, #334155 0%, #1e293b 100%);
+  border-color: #38bdf8;
+  min-height: 410px;
+}
+
+/* Checked Suitcase shape: tall heavy-duty hard-shell with TSA clasp */
+.luggage-unit.CHECKED_BAG .luggage-shell {
+  border-radius: 24px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.035) 0px,
+      rgba(255, 255, 255, 0.035) 18px,
+      rgba(0, 0, 0, 0.16) 18px,
+      rgba(0, 0, 0, 0.16) 28px
+    ),
+    linear-gradient(160deg, #3b3556 0%, #1e1b33 100%);
+  border-color: #a78bfa;
+  min-height: 465px;
+}
+
+/* Corner bumper guards for hard-shell suitcases */
+.luggage-unit.CARRY_ON .luggage-shell::before,
+.luggage-unit.CHECKED_BAG .luggage-shell::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px dashed rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+/* Drag-over glowing open luggage */
+.luggage-unit.drag-over .luggage-shell {
+  border-color: var(--accent) !important;
+  box-shadow:
+    0 0 0 3px rgba(56, 189, 248, 0.35),
+    0 18px 36px rgba(56, 189, 248, 0.25);
+}
+
+/* Overflow state: hazard red shell + pulsing glow */
+.luggage-unit.overflow .luggage-shell {
+  border-color: var(--danger) !important;
+  box-shadow:
+    0 0 0 3px rgba(239, 68, 68, 0.4),
+    0 0 28px rgba(239, 68, 68, 0.45);
+  animation: luggageShake 0.35s ease;
+}
+
+@keyframes luggageShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+/* Rising volume fill backdrop inside the luggage */
+.luggage-fill-backdrop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.luggage-fill-backdrop.SAFE {
+  background: linear-gradient(to top, rgba(34, 197, 94, 0.28), rgba(34, 197, 94, 0.08));
+  border-top: 2px solid rgba(34, 197, 94, 0.55);
+}
+
+.luggage-fill-backdrop.TIGHT {
+  background: linear-gradient(to top, rgba(245, 158, 11, 0.34), rgba(245, 158, 11, 0.1));
+  border-top: 2px solid rgba(245, 158, 11, 0.7);
+}
+
+.luggage-fill-backdrop.OVERFLOW {
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(239, 68, 68, 0.32),
+      rgba(239, 68, 68, 0.32) 12px,
+      rgba(153, 27, 27, 0.42) 12px,
+      rgba(153, 27, 27, 0.42) 24px
+    );
+  border-top: 3px solid var(--danger);
+}
+
+/* Foreground content inside the luggage shell */
+.luggage-content {
+  position: relative;
+  z-index: 2;
+  padding: 14px 12px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.luggage-unit.PERSONAL_ITEM .luggage-content {
+  padding-top: 22px;
+}
+
+.bag-header-plate {
+  background: rgba(11, 17, 32, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  backdrop-filter: blur(4px);
+}
+
+.bag-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+.bag-title h3 { margin: 0; font-size: 0.9rem; }
+.bag-meta { font-size: 0.72rem; color: var(--muted); margin: 3px 0 6px 0; }
+
+.overflow-badge {
+  background: var(--danger);
+  color: white;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  padding: 2px 7px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  animation: pulse 1.1s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+.progress-track {
+  background: #0b1120;
+  border-radius: 999px;
+  height: 8px;
+  overflow: hidden;
+  margin-bottom: 5px;
+}
+
+.progress-fill {
+  height: 100%;
+  transition: width 0.25s ease;
+}
+.progress-fill.SAFE { background: var(--safe); }
+.progress-fill.TIGHT { background: var(--tight); }
+.progress-fill.OVERFLOW { background: var(--danger); }
+
+.bag-stats {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.73rem;
+  color: #cbd5e1;
+}
+.weight-over { color: #fca5a5; font-weight: 700; }
+
+/* Interior packing cavity where dragged items sit */
+.luggage-cavity {
+  flex: 1;
+  background: rgba(11, 17, 32, 0.42);
+  border: 2px dashed rgba(148, 163, 184, 0.28);
+  border-radius: 12px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-height: 180px;
+}
+
+.luggage-unit.drag-over .luggage-cavity {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.empty-bag-prompt {
+  margin: auto;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.78rem;
+  padding: 16px 8px;
+}
+.empty-bag-prompt .big-icon {
+  display: block;
+  font-size: 1.8rem;
+  margin-bottom: 4px;
+  opacity: 0.75;
+}
+
+/* Bottom hardware: spinner wheels or backpack base */
+.luggage-hardware-bottom {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 26px;
+  pointer-events: none;
+  margin-top: -2px;
+}
+
+/* ================= ITEMS & FORMS ================= */
+
+.item-list {
+  min-height: 90px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px;
+  border-radius: 8px;
+}
+
+.drop-zone.drag-over {
+  outline: 2px dashed var(--accent);
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.item-card {
+  background: rgba(30, 41, 59, 0.94);
+  border: 1px solid #3b4f6e;
+  border-radius: 8px;
+  padding: 7px 9px;
+  cursor: grab;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.item-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.item-card:active {
+  cursor: grabbing;
+}
+
+.item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.item-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.item-icon {
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.item-name {
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.item-specs { font-size: 0.72rem; color: var(--muted); margin: 3px 0; }
+
+.tags-row { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.tag {
+  font-size: 0.65rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #334155;
+  color: #e2e8f0;
+}
+.tag.LIQUID { background: #0369a1; }
+.tag.LITHIUM_BATTERY { background: #a16207; }
+.tag.PROHIBITED_FOOD { background: #991b1b; }
+.tag.FRAGILE { background: #6b21a8; }
+
+.item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
+
+.add-form { display: flex; flex-direction: column; gap: 8px; }
+.add-form .row { display: flex; gap: 6px; }
+.add-form .row input { flex: 1; width: auto; }
+.tag-checks { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.76rem; color: var(--muted); }
+
+/* ================= TIPS & COMPLIANCE ================= */
+
+.advisory-card {
+  background: #0b1120;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 0.82rem;
+}
+.advisory-card strong { color: var(--accent); }
+.feature-pills { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+
+.findings-list { display: flex; flex-direction: column; gap: 8px; }
+.finding {
+  border-radius: 7px;
+  padding: 8px 10px;
+  font-size: 0.79rem;
+  border-left: 4px solid;
+  background: #0b1120;
+}
+.finding.PROHIBITED { border-color: var(--prohibited); background: rgba(220, 38, 38, 0.2); }
+.finding.ERROR { border-color: var(--danger); background: rgba(239, 68, 68, 0.14); }
+.finding.WARNING { border-color: var(--tight); background: rgba(245, 158, 11, 0.14); }
+.finding.TIP { border-color: var(--accent); background: rgba(56, 189, 248, 0.1); }
+.finding-ok {
+  background: rgba(34, 197, 94, 0.14);
+  border-left: 4px solid var(--safe);
+  padding: 8px 10px;
+  border-radius: 7px;
+  font-size: 0.8rem;
+}
+
+.tips-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+hr { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+
+.toast {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  background: var(--danger);
+  color: white;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  z-index: 999;
+}
+.toast.hidden { display: none; }

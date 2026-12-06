@@ -1,0 +1,24 @@
+package com.packwise.model;
+
+/**
+ * Cargo-hold checked suitcase (default 72L). Not accessible during flight.
+ */
+public class CheckedBag extends Luggage {
+    public CheckedBag(String id, String name, Dimensions dimensions, double maxCapacityL, double emptyWeightKg) {
+        super(id, name, dimensions, maxCapacityL, emptyWeightKg);
+    }
+
+    public static CheckedBag createDefault(String id) {
+        return new CheckedBag(id, "Checked Suitcase (72L)", new Dimensions(75, 48, 30), 72.0, 4.2);
+    }
+
+    @Override
+    public String getCategory() {
+        return "CHECKED_BAG";
+    }
+
+    @Override
+    public boolean isCabinBag() {
+        return false;
+    }
+}
