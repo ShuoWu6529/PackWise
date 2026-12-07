@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 560" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+    </marker>
+    <style>
+      .title { font-size: 18px; font-weight: 700; fill: #0f172a; }
+      .boundary-label { font-size: 15px; font-weight: 700; fill: #1e3a8a; }
+      .uc-text { font-size: 12.5px; font-weight: 600; fill: #0f172a; text-anchor: middle; }
+      .actor-text { font-size: 14px; font-weight: 700; fill: #0f172a; text-anchor: middle; }
+      .stereo { font-size: 11px; font-style: italic; fill: #475569; text-anchor: middle; }
+    </style>
+  </defs>
+
+  <!-- Background -->
+  <rect width="920" height="560" fill="#ffffff" rx="8"/>
+  <text x="460" y="34" text-anchor="middle" class="title">PackWise — UML Use Case Diagram</text>
+
+  <!-- System Boundary -->
+  <rect x="210" y="56" width="675" height="474" rx="12" fill="#f8fafc" stroke="#1e3a8a" stroke-width="2"/>
+  <text x="547" y="82" text-anchor="middle" class="boundary-label">PackWise System (Local Java + HTML GUI)</text>
+
+  <!-- Actor: Traveler -->
+  <g stroke="#0f172a" stroke-width="2.5" fill="none">
+    <circle cx="95" cy="230" r="18" fill="#e0f2fe"/>
+    <line x1="95" y1="248" x2="95" y2="306"/>
+    <line x1="65" y1="268" x2="125" y2="268"/>
+    <line x1="95" y1="306" x2="70" y2="348"/>
+    <line x1="95" y1="306" x2="120" y2="348"/>
+  </g>
+  <text x="95" y="372" class="actor-text">Traveler</text>
+
+  <!-- Main Use Cases -->
+  <ellipse cx="400" cy="140" rx="140" ry="32" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+  <text x="400" y="136" class="uc-text">UC1: Configure Trip &amp;</text>
+  <text x="400" y="152" class="uc-text">Generate Starter Pack</text>
+
+  <ellipse cx="400" cy="240" rx="140" ry="32" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+  <text x="400" y="236" class="uc-text">UC2: Customize Items &amp;</text>
+  <text x="400" y="252" class="uc-text">Edit Weight / Volume</text>
+
+  <ellipse cx="400" cy="340" rx="140" ry="32" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+  <text x="400" y="336" class="uc-text">UC3: Pack &amp; Move Items</text>
+  <text x="400" y="352" class="uc-text">Across Luggage Boxes</text>
+
+  <ellipse cx="400" cy="450" rx="140" ry="32" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.8"/>
+  <text x="400" y="446" class="uc-text">UC4: Review Compliance &amp;</text>
+  <text x="400" y="462" class="uc-text">Dynamic Luggage Tips</text>
+
+  <!-- Included / Supporting Use Cases -->
+  <ellipse cx="740" cy="155" rx="112" ry="28" fill="#fef3c7" stroke="#b45309" stroke-width="1.6"/>
+  <text x="740" y="151" class="uc-text">Load Local JSON</text>
+  <text x="740" y="167" class="uc-text">Catalogs</text>
+
+  <ellipse cx="740" cy="285" rx="112" ry="28" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.6"/>
+  <text x="740" y="281" class="uc-text">Detect Capacity</text>
+  <text x="740" y="297" class="uc-text">Overflow Risk</text>
+
+  <ellipse cx="740" cy="400" rx="112" ry="30" fill="#dcfce7" stroke="#15803d" stroke-width="1.6"/>
+  <text x="740" y="396" class="uc-text">Evaluate Airline,</text>
+  <text x="740" y="412" class="uc-text">Security &amp; Customs Rules</text>
+
+  <!-- Actor Associations -->
+  <g stroke="#334155" stroke-width="1.8">
+    <line x1="125" y1="252" x2="262" y2="145"/>
+    <line x1="125" y1="264" x2="260" y2="242"/>
+    <line x1="125" y1="278" x2="262" y2="336"/>
+    <line x1="125" y1="292" x2="268" y2="442"/>
+  </g>
+
+  <!-- <<include>> Relationships -->
+  <g stroke="#475569" stroke-width="1.5" stroke-dasharray="6,4" marker-end="url(#arrow)">
+    <line x1="540" y1="142" x2="628" y2="152"/>
+    <line x1="540" y1="328" x2="630" y2="292"/>
+    <line x1="540" y1="354" x2="630" y2="392"/>
+    <line x1="540" y1="444" x2="630" y2="410"/>
+  </g>
+
+  <text x="584" y="138" class="stereo">&#171;include&#187;</text>
+  <text x="584" y="302" class="stereo">&#171;include&#187;</text>
+  <text x="584" y="366" class="stereo">&#171;include&#187;</text>
+  <text x="586" y="446" class="stereo">&#171;include&#187;</text>
+</svg>

@@ -51,4 +51,8 @@ src/main/java/com/packwise/
 * **Strategy Pattern:** `PackingStrategy` implementations (`BusinessPackingStrategy`, `LeisurePackingStrategy`, `OutdoorPackingStrategy`).
 * **Observer Pattern:** `TripSession` notifies `CapacityObserver`, `ComplianceObserver`, and `TipsEngine` whenever items are added, resized, or moved.
 * **Polymorphic Rule Validation:** `ComplianceRule` interface evaluated uniformly across airline limits, liquid/lithium-battery security rules, and country customs bans.
-* **UML Documentation:** See [docs/uml/diagrams.md](docs/uml/diagrams.md) for Use Cases, Class Diagram, and Sequence Diagram.
+* **Project Specification:** See [docs/SPECS.md](docs/SPECS.md) for full feature scope, package map, and API contract.
+* **UML Documentation & Images:**
+  * [Use Cases & Descriptions](docs/uml/use-cases.md) ([PNG](docs/uml/images/use-case-diagram.png) · [SVG](docs/uml/images/use-case-diagram.svg))
+  * [Class Diagram](docs/uml/class-diagram.md) ([PNG](docs/uml/images/class-diagram.png) · [SVG](docs/uml/images/class-diagram.svg))
+  * [Sequence Diagrams](docs/uml/sequence-diagrams.md) ([SD1 PNG](docs/uml/images/sequence-trip-setup.png) · [SD2 PNG](docs/uml/images/sequence-move-item.png))

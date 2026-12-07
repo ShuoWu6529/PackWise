@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "packwise",
+      "runtimeExecutable": "zsh",
+      "runtimeArgs": ["-c", "JAVA_HOME=/opt/homebrew/opt/openjdk@21 PATH=/opt/homebrew/opt/openjdk@21/bin:$PATH /opt/homebrew/bin/mvn -q compile exec:java"],
+      "port": 8080
+    }
+  ]
+}
