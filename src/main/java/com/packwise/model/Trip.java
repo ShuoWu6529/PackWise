@@ -9,9 +9,16 @@ import java.util.Optional;
 
 /**
  * Aggregate root holding the user's trip configuration, airline tier policy,
- * unpacked starter items, and active luggage containers.
+ * the unpacked "to pack" list, and the luggage containers.
+ * All changes to where an item lives go through this class, so the item lists are never
+ * edited from outside (encapsulation).
  */
 public class Trip {
+    /** Container id the GUI uses for the "To pack" list. */
+    public static final String UNPACKED_ID = "UNPACKED";
+    public static final int MIN_DURATION_DAYS = 1;
+    public static final int MAX_DURATION_DAYS = 60;
+
     private final Destination destination;
     private final Season season;
     private final TripPurpose purpose;
@@ -25,8 +32,9 @@ public class Trip {
         if (destination == null || season == null || purpose == null || airlinePolicy == null) {
             throw new IllegalArgumentException("Trip parameters cannot be null.");
         }
-        if (durationDays < 1 || durationDays > 60) {
-            throw new IllegalArgumentException("Duration must be between 1 and 60 days.");
+        if (durationDays < MIN_DURATION_DAYS || durationDays > MAX_DURATION_DAYS) {
+            throw new IllegalArgumentException(
+                    "Duration must be between " + MIN_DURATION_DAYS + " and " + MAX_DURATION_DAYS + " days.");
         }
         this.destination = destination;
         this.season = season;
@@ -63,28 +71,41 @@ public class Trip {
         return Collections.unmodifiableList(luggageContainers);
     }
 
+    public void addLuggage(Luggage luggage) {
+        if (luggage == null) {
+            throw new IllegalArgumentException("Luggage cannot be null.");
+        }
+        if (findLuggageById(luggage.getId()).isPresent()) {
+            throw new IllegalArgumentException("A bag with id " + luggage.getId() + " already exists.");
+        }
+        luggageContainers.add(luggage);
+    }
+
     public void addUnpackedItem(PackableItem item) {
+        if (item == null) {
+            throw new IllegalArgumentException("Item cannot be null.");
+        }
         unpackedItems.add(item);
     }
 
-    public void addLuggage(Luggage luggage) {
-        luggageContainers.add(luggage);
+    /**
+     * Puts an item into the given container: the "To pack" list when the id is blank or
+     * UNPACKED, otherwise the bag with that id.
+     */
+    public void addItem(PackableItem item, String containerId) {
+        if (isUnpackedList(containerId)) {
+            addUnpackedItem(item);
+        } else {
+            getLuggageOrThrow(containerId).addItem(item);
+        }
     }
 
     public Optional<Luggage> findLuggageById(String luggageId) {
         return luggageContainers.stream().filter(l -> l.getId().equals(luggageId)).findFirst();
     }
 
-    public Optional<PackableItem> removeUnpackedItemById(String itemId) {
-        for (int i = 0; i < unpackedItems.size(); i++) {
-            if (unpackedItems.get(i).getId().equals(itemId)) {
-                return Optional.of(unpackedItems.remove(i));
-            }
-        }
-        return Optional.empty();
-    }
-
-    public Optional<PackableItem> findItemAnywhere(String itemId) {
+    /** Finds an item wherever it is: the "To pack" list or any bag. */
+    public Optional<PackableItem> findItem(String itemId) {
         Optional<PackableItem> unpacked = unpackedItems.stream()
                 .filter(i -> i.getId().equals(itemId)).findFirst();
         if (unpacked.isPresent()) {
@@ -99,16 +120,32 @@ public class Trip {
         return Optional.empty();
     }
 
-    public boolean removeItemAnywhere(String itemId) {
-        if (removeUnpackedItemById(itemId).isPresent()) {
-            return true;
+    /** Removes an item from wherever it is and returns it, or empty if no such item exists. */
+    public Optional<PackableItem> removeItem(String itemId) {
+        Optional<PackableItem> removed = removeUnpackedItemById(itemId);
+        if (removed.isPresent()) {
+            return removed;
         }
         for (Luggage bag : luggageContainers) {
-            if (bag.removeItemById(itemId).isPresent()) {
-                return true;
+            removed = bag.removeItemById(itemId);
+            if (removed.isPresent()) {
+                return removed;
             }
         }
-        return false;
+        return Optional.empty();
+    }
+
+    /**
+     * Moves an item to another container. The target is checked before anything is removed,
+     * so an unknown target never loses the item.
+     */
+    public void moveItem(String itemId, String targetContainerId) {
+        if (!isUnpackedList(targetContainerId)) {
+            getLuggageOrThrow(targetContainerId);
+        }
+        PackableItem item = removeItem(itemId)
+                .orElseThrow(() -> new IllegalArgumentException("Item not found: " + itemId));
+        addItem(item, targetContainerId);
     }
 
     public List<PackableItem> getAllItems() {
@@ -127,5 +164,23 @@ public class Trip {
     public double getTotalItemsWeightKg() {
         double sum = getAllItems().stream().mapToDouble(PackableItem::getWeightKg).sum();
         return Math.round(sum * 100.0) / 100.0;
+    }
+
+    private Optional<PackableItem> removeUnpackedItemById(String itemId) {
+        for (int i = 0; i < unpackedItems.size(); i++) {
+            if (unpackedItems.get(i).getId().equals(itemId)) {
+                return Optional.of(unpackedItems.remove(i));
+            }
+        }
+        return Optional.empty();
+    }
+
+    private Luggage getLuggageOrThrow(String luggageId) {
+        return findLuggageById(luggageId)
+                .orElseThrow(() -> new IllegalArgumentException("Unknown bag: " + luggageId));
+    }
+
+    private static boolean isUnpackedList(String containerId) {
+        return containerId == null || containerId.isBlank() || UNPACKED_ID.equalsIgnoreCase(containerId);
     }
 }

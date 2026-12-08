@@ -1,5 +1,6 @@
 package com.packwise.service;
 
+import com.packwise.model.CapacityStatus;
 import com.packwise.model.Luggage;
 import com.packwise.model.Trip;
 import com.packwise.policy.ComplianceFinding;
@@ -12,14 +13,15 @@ import java.util.List;
 /**
  * Observer that monitors each luggage container's volume usage and generates overflow / tight-fit alerts.
  */
-public class CapacityObserver implements TripObserver {
+public class CapacityObserver implements TripObserver, FindingProvider {
     private List<ComplianceFinding> latestFindings = new ArrayList<>();
 
     @Override
     public void onTripUpdated(Trip trip) {
         List<ComplianceFinding> findings = new ArrayList<>();
         for (Luggage bag : trip.getLuggageContainers()) {
-            if (bag.isOverflowing()) {
+            CapacityStatus status = bag.getCapacityStatus();
+            if (status == CapacityStatus.OVERFLOW) {
                 findings.add(new ComplianceFinding(
                         ComplianceSeverity.ERROR,
                         "Risk of Overflow!",
@@ -28,7 +30,7 @@ public class CapacityObserver implements TripObserver {
                         String.format("Risk of Overflow! %s is at %.1f%% capacity (%.1f L / %.1f L). Move items to a larger bag.",
                                 bag.getName(), bag.getFillPercentage(), bag.getUsedVolumeL(), bag.getMaxCapacityL())
                 ));
-            } else if ("TIGHT".equals(bag.getCapacityStatus())) {
+            } else if (status == CapacityStatus.TIGHT) {
                 findings.add(new ComplianceFinding(
                         ComplianceSeverity.WARNING,
                         "Tight Fit",
@@ -42,6 +44,7 @@ public class CapacityObserver implements TripObserver {
         this.latestFindings = findings;
     }
 
+    @Override
     public List<ComplianceFinding> getLatestFindings() {
         return Collections.unmodifiableList(latestFindings);
     }

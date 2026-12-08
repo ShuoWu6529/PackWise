@@ -1,5 +1,8 @@
 package com.packwise.model;
 
+import com.packwise.policy.AirlinePolicy;
+import com.packwise.policy.BaggageAllowance;
+
 /**
  * Under-seat personal item (e.g., 16L daypack). Always travels in the cabin.
  */
@@ -20,5 +23,10 @@ public class PersonalItem extends Luggage {
     @Override
     public boolean isCabinBag() {
         return true;
+    }
+
+    @Override
+    public BaggageAllowance getAllowance(AirlinePolicy policy) {
+        return policy.getPersonalItemAllowance();
     }
 }

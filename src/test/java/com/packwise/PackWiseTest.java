@@ -5,9 +5,9 @@ import com.packwise.model.Luggage;
 import com.packwise.model.PackableItem;
 import com.packwise.model.Season;
 import com.packwise.model.TripPurpose;
+import com.packwise.model.CapacityStatus;
 import com.packwise.policy.ComplianceFinding;
 import com.packwise.policy.ComplianceSeverity;
-import com.packwise.service.DataRepository;
 import com.packwise.service.TripSession;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -15,16 +15,23 @@ import org.junit.jupiter.api.Test;
 import java.util.EnumSet;
 import java.util.List;
 
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+/**
+ * Use-case level tests: each test drives TripSession the way the GUI does and checks
+ * what the observers report back.
+ */
 class PackWiseTest {
 
+    private TestFixture app;
     private TripSession session;
 
     @BeforeEach
     void setUp() {
-        DataRepository repo = new DataRepository();
-        session = new TripSession(repo);
+        app = new TestFixture();
+        session = app.session;
     }
 
     @Test
@@ -47,14 +54,15 @@ class PackWiseTest {
 
         Luggage personal = session.getCurrentTrip().findLuggageById("personal-1").orElseThrow();
         assertTrue(personal.isOverflowing());
-        assertEquals("OVERFLOW", personal.getCapacityStatus());
+        assertEquals(CapacityStatus.OVERFLOW, personal.getCapacityStatus());
 
-        assertTrue(session.getAllFindings().stream()
+        assertTrue(app.allFindings().stream()
                 .anyMatch(f -> f.getCategory().contains("Overflow") && "personal-1".equals(f.getBagId())));
 
         // Resizing the item down should clear the overflow
         session.updateItemSizing(bulky.getId(), 2.0, 10.0, 0);
         assertFalse(personal.isOverflowing());
+        assertFalse(app.allFindings().stream().anyMatch(f -> f.getCategory().contains("Overflow")));
     }
 
     @Test
@@ -66,7 +74,7 @@ class PackWiseTest {
         PackableItem battery = session.addCustomItem("Spare Power Bank", "Tech", 0.4, 0.5, 0,
                 EnumSet.of(ItemTag.LITHIUM_BATTERY), "checked-1");
 
-        List<ComplianceFinding> findings = session.getAllFindings();
+        List<ComplianceFinding> findings = app.allFindings();
         assertTrue(findings.stream().anyMatch(f -> f.getSeverity() == ComplianceSeverity.ERROR
                 && f.getCategory().contains("Liquids")));
         assertTrue(findings.stream().anyMatch(f -> f.getSeverity() == ComplianceSeverity.ERROR
@@ -76,7 +84,7 @@ class PackWiseTest {
         session.moveItem(cologne.getId(), "checked-1");
         session.moveItem(battery.getId(), "carryon-1");
 
-        List<ComplianceFinding> afterSwap = session.getAllFindings();
+        List<ComplianceFinding> afterSwap = app.allFindings();
         assertFalse(afterSwap.stream().anyMatch(f -> f.getCategory().contains("Liquids")));
         assertFalse(afterSwap.stream().anyMatch(f -> f.getCategory().contains("Lithium Battery")));
     }
@@ -87,7 +95,7 @@ class PackWiseTest {
         session.addCustomItem("Beef Jerky", "Food", 0.2, 0.4, 0,
                 EnumSet.of(ItemTag.PROHIBITED_FOOD), "checked-1");
 
-        assertTrue(session.getAllFindings().stream()
+        assertTrue(app.allFindings().stream()
                 .anyMatch(f -> f.getSeverity() == ComplianceSeverity.PROHIBITED
                         && f.getCategory().contains("Japan")));
     }
@@ -98,8 +106,40 @@ class PackWiseTest {
         session.addCustomItem("Jacket", "Clothing", 1.0, 3.0, 0,
                 EnumSet.noneOf(ItemTag.class), "carryon-1");
 
-        assertTrue(session.getAllFindings().stream()
+        assertTrue(app.allFindings().stream()
                 .anyMatch(f -> f.getCategory().equals("Airline Allowance")
-                        && f.getMessage().contains("Budget Airline")));
+                        && f.getMessage().contains("Budget Airline")
+                        && f.getMessage().contains("carry-on bag")));
+    }
+
+    @Test
+    void airlineWeightLimitComesFromTheBagsOwnAllowance() {
+        session.createTrip("US", Season.SUMMER, TripPurpose.LEISURE, 3, "BUDGET");
+        // Budget personal item limit is 7 kg; backpack itself weighs 0.7 kg
+        session.addCustomItem("Heavy Books", "Custom", 6.5, 4.0, 0,
+                EnumSet.noneOf(ItemTag.class), "personal-1");
+
+        assertTrue(app.allFindings().stream()
+                .anyMatch(f -> f.getCategory().equals("Airline Weight") && "personal-1".equals(f.getBagId())));
+    }
+
+    @Test
+    void removingAnItemDeletesItFromTheTrip() {
+        session.createTrip("UK", Season.SPRING, TripPurpose.BUSINESS, 2, "STANDARD");
+        PackableItem item = session.addCustomItem("Scarf", "Clothing", 0.2, 0.5, 0,
+                EnumSet.noneOf(ItemTag.class), "carryon-1");
+
+        session.removeItem(item.getId());
+
+        assertTrue(session.getCurrentTrip().findItem(item.getId()).isEmpty());
+    }
+
+    @Test
+    void tipsEngineRecommendsWaterproofBagForOutdoorTrips() {
+        session.createTrip("AU", Season.SUMMER, TripPurpose.OUTDOOR, 4, "STANDARD");
+
+        assertTrue(app.tipsEngine.getRecommendedFeatures().stream()
+                .anyMatch(f -> f.contains("Waterproof")));
+        assertFalse(app.tipsEngine.getDynamicTips().isEmpty());
     }
 }

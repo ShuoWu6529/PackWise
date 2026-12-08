@@ -1,6 +1,7 @@
 package com.packwise.service;
 
 import com.packwise.model.Destination;
+import com.packwise.model.ItemTemplate;
 import com.packwise.model.PackableItem;
 import com.packwise.model.Season;
 import com.packwise.model.TripPurpose;
@@ -9,23 +10,20 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Shared filtering logic for concrete PackingStrategy implementations.
+ * Template Method: fixes the steps of building a starter list (filter the catalog, then add extras)
+ * and lets each subclass supply its purpose and its purpose-specific extras.
  */
 public abstract class AbstractPackingStrategy implements PackingStrategy {
 
     protected abstract TripPurpose targetPurpose();
 
     @Override
-    public List<PackableItem> generateStarterList(Destination destination, Season season, int durationDays,
-                                                  List<DataRepository.ItemTemplate> catalog) {
+    public final List<PackableItem> generateStarterList(Destination destination, Season season, int durationDays,
+                                                        List<ItemTemplate> catalog) {
         List<PackableItem> result = new ArrayList<>();
-        String seasonName = season.name();
-        String purposeName = targetPurpose().name();
-
-        for (DataRepository.ItemTemplate template : catalog) {
-            boolean matchesSeason = template.seasons.contains("ALL") || template.seasons.contains(seasonName);
-            boolean matchesPurpose = template.purposes.contains("ALL") || template.purposes.contains(purposeName);
-            if (matchesSeason && matchesPurpose) {
+        TripPurpose purpose = targetPurpose();
+        for (ItemTemplate template : catalog) {
+            if (template.matches(season, purpose)) {
                 result.add(template.toPackableItem(durationDays));
             }
         }
@@ -33,8 +31,8 @@ public abstract class AbstractPackingStrategy implements PackingStrategy {
         return result;
     }
 
+    /** Hook for subclasses; adds nothing by default. */
     protected void addPurposeSpecificExtras(Destination destination, Season season, int durationDays,
                                             List<PackableItem> items) {
-        // Hook for subclasses
     }
 }

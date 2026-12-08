@@ -41,16 +41,21 @@ Then open **[http://localhost:8080](http://localhost:8080)** in your browser.
 
 ```text
 src/main/java/com/packwise/
-├── model/      # Trip, Destination, Dimensions, PackableItem, abstract Luggage (PersonalItem, CarryOn, CheckedBag)
-├── policy/     # Abstract AirlinePolicy (Budget, Standard, Premium), AirlinePolicyFactory, ComplianceRule (AirlineLimitRule, SecurityRule, CustomsProhibitionRule)
-├── service/    # PackingStrategy (Business, Leisure, Outdoor), TripObserver (CapacityObserver, ComplianceObserver, TipsEngine), DataRepository, TripSession
-└── web/        # Main.java (Javalin local server wiring HTTP/JSON routes to OOP services)
+├── model/      # Trip, Destination, Dimensions, PackableItem, ItemTemplate, CapacityStatus, abstract Luggage (PersonalItem, CarryOn, CheckedBag)
+├── policy/     # Abstract AirlinePolicy (Budget, Standard, Premium) + BaggageAllowance, AirlinePolicyFactory, ComplianceRule (AirlineLimitRule, SecurityRule, CustomsProhibitionRule)
+├── service/    # TripSession, TripObserver (CapacityObserver, ComplianceObserver, TipsEngine), FindingProvider, CatalogRepository/DataRepository, PackingStrategy + PackingStrategyFactory
+└── web/        # Main (composition root), ApiController, ResponsePresenter, dto/ request & response records
+src/main/resources/public/js/
+                # PackWiseGUI (the webpage object), ApiClient, ItemMenu, UiFormat, main.js
 ```
 
-* **Inheritance & Composition:** `Luggage` hierarchy (`PersonalItem`, `CarryOn`, `CheckedBag`) composed with `Dimensions` and `PackableItem`; `AirlinePolicy` hierarchy (`BudgetAirlinePolicy`, `StandardAirlinePolicy`, `PremiumAirlinePolicy`).
-* **Strategy Pattern:** `PackingStrategy` implementations (`BusinessPackingStrategy`, `LeisurePackingStrategy`, `OutdoorPackingStrategy`).
-* **Observer Pattern:** `TripSession` notifies `CapacityObserver`, `ComplianceObserver`, and `TipsEngine` whenever items are added, resized, or moved.
-* **Polymorphic Rule Validation:** `ComplianceRule` interface evaluated uniformly across airline limits, liquid/lithium-battery security rules, and country customs bans.
+* **GUI as an object:** the webpage is one `PackWiseGUI` object (`js/packwise-gui.js`). Its private fields are the page components; each public method is one use case (`configureTrip`, `addItem`, `editItemSize`, `removeItem`, `moveItem`, `viewComplianceAndTips`). It talks to the server only through an `ApiClient` object.
+* **Inheritance & Polymorphism:** `Luggage` hierarchy (`PersonalItem`, `CarryOn`, `CheckedBag`); each bag picks its own `BaggageAllowance` from the `AirlinePolicy` hierarchy (`BudgetAirlinePolicy`, `StandardAirlinePolicy`, `PremiumAirlinePolicy`), so no class switches on bag type.
+* **Composition & Aggregation:** `Trip` is composed of its `Luggage`; `Luggage` is composed of `Dimensions` and aggregates the `PackableItem`s packed in it.
+* **Strategy + Template Method:** `PackingStrategy` implementations (`BusinessPackingStrategy`, `LeisurePackingStrategy`, `OutdoorPackingStrategy`) share the `AbstractPackingStrategy` skeleton; `PackingStrategyFactory` chooses one per trip purpose.
+* **Factory:** `AirlinePolicyFactory`, `PackingStrategyFactory`, and each bag's `createDefault(id)`.
+* **Observer Pattern:** `TripSession` notifies every registered `TripObserver` (`CapacityObserver`, `ComplianceObserver`, `TipsEngine`) whenever items are added, resized, moved or removed.
+* **SOLID:** small single-purpose classes (SRP); new rules, bags or tiers are added as new classes (OCP); subclasses are fully substitutable (LSP); small interfaces `TripObserver`, `FindingProvider`, `ComplianceRule`, `CatalogRepository` (ISP); `TripSession` depends on `CatalogRepository` and `TripObserver` abstractions, wired in `Main` (DIP).
 * **Project Specification:** See [docs/SPECS.md](docs/SPECS.md) for full feature scope, package map, and API contract.
 * **UML Documentation & Images:**
   * [Use Cases & Descriptions](docs/uml/use-cases.md) ([PNG](docs/uml/images/use-case-diagram.png) · [SVG](docs/uml/images/use-case-diagram.svg))

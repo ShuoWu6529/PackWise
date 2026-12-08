@@ -1,5 +1,8 @@
 package com.packwise.model;
 
+import com.packwise.policy.AirlinePolicy;
+import com.packwise.policy.BaggageAllowance;
+
 /**
  * Cargo-hold checked suitcase (default 72L). Not accessible during flight.
  */
@@ -20,5 +23,10 @@ public class CheckedBag extends Luggage {
     @Override
     public boolean isCabinBag() {
         return false;
+    }
+
+    @Override
+    public BaggageAllowance getAllowance(AirlinePolicy policy) {
+        return policy.getCheckedBagAllowance();
     }
 }

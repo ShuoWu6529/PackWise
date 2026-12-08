@@ -1,5 +1,8 @@
 package com.packwise.model;
 
+import com.packwise.policy.AirlinePolicy;
+import com.packwise.policy.BaggageAllowance;
+
 /**
  * Overhead-bin carry-on suitcase (default 38L). Travels in the cabin.
  */
@@ -20,5 +23,10 @@ public class CarryOn extends Luggage {
     @Override
     public boolean isCabinBag() {
         return true;
+    }
+
+    @Override
+    public BaggageAllowance getAllowance(AirlinePolicy policy) {
+        return policy.getCarryOnAllowance();
     }
 }

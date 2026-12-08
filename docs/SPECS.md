@@ -67,44 +67,63 @@ src/main/java/com/packwise/
 │   ├── Season.java                # Enum: SPRING, SUMMER, FALL, WINTER
 │   ├── TripPurpose.java           # Enum: BUSINESS, LEISURE, OUTDOOR
 │   ├── ItemTag.java               # Enum: LIQUID, LITHIUM_BATTERY, PROHIBITED_FOOD, FRAGILE, ESSENTIAL
-│   ├── PackableItem.java          # Encapsulated item with mutable weight/volume/liquidMl
+│   ├── CapacityStatus.java        # Enum: SAFE, TIGHT, OVERFLOW
+│   ├── PackableItem.java          # Encapsulated item with validated weight/volume/liquidMl
+│   ├── ItemTemplate.java          # Catalog entry: matches(season, purpose) & toPackableItem(days)
 │   ├── Destination.java           # Local country profile (weather + customs prohibitions)
-│   ├── Luggage.java               # Abstract base class (volume, weight, fill %, overflow)
+│   ├── Luggage.java               # Abstract base class (volume, weight, fill %, overflow, getAllowance())
 │   ├── PersonalItem.java          # Concrete Luggage subclass (cabin, 16L)
 │   ├── CarryOn.java               # Concrete Luggage subclass (cabin, 38L)
 │   ├── CheckedBag.java            # Concrete Luggage subclass (hold, 72L)
-│   └── Trip.java                  # Aggregate root holding items, bags, destination & policy
+│   └── Trip.java                  # Aggregate root: owns add / find / remove / move of items
 ├── policy/
-│   ├── AirlinePolicy.java         # Abstract airline tier policy
+│   ├── AirlinePolicy.java         # Abstract airline tier policy (3 BaggageAllowance objects)
+│   ├── BaggageAllowance.java      # Value object: max count, weight and size for one kind of bag
 │   ├── BudgetAirlinePolicy.java   # Strict personal-item-only tier (7 kg)
 │   ├── StandardAirlinePolicy.java # 1 personal + 1 carry-on (10 kg) + 1 checked (23 kg)
 │   ├── PremiumAirlinePolicy.java  # 1 personal + 1 carry-on (14 kg) + 2 checked (32 kg)
-│   ├── AirlinePolicyFactory.java  # Factory Method for AirlinePolicy tiers
+│   ├── AirlinePolicyFactory.java  # Factory for AirlinePolicy tiers
 │   ├── ComplianceSeverity.java    # Enum: PROHIBITED, ERROR, WARNING, TIP
-│   ├── ComplianceFinding.java     # Immutable finding DTO
+│   ├── ComplianceFinding.java     # Immutable finding
 │   ├── ComplianceRule.java        # Polymorphic rule interface
 │   ├── AirlineLimitRule.java      # Checks bag counts, dimensions, and weights
 │   ├── SecurityRule.java          # Checks >100ml cabin liquids & checked lithium batteries
-│   └── CustomsProhibitionRule.java# Checks destination customs permabans
+│   └── CustomsProhibitionRule.java# Checks destination customs bans
 ├── service/
-│   ├── DataRepository.java        # Loads local JSON catalogs from /data/
-│   ├── PackingStrategy.java       # Strategy interface + factory selector
-│   ├── AbstractPackingStrategy.java
+│   ├── CatalogRepository.java     # Interface: destinations + item templates
+│   ├── DataRepository.java        # CatalogRepository loading local JSON from /data/
+│   ├── PackingStrategy.java       # Strategy interface
+│   ├── PackingStrategyFactory.java# Picks the strategy for a TripPurpose
+│   ├── AbstractPackingStrategy.java # Template Method for starter lists
 │   ├── BusinessPackingStrategy.java
 │   ├── LeisurePackingStrategy.java
 │   ├── OutdoorPackingStrategy.java
 │   ├── TripObserver.java          # Observer interface
+│   ├── FindingProvider.java       # Interface: getLatestFindings()
 │   ├── CapacityObserver.java      # Monitors overflow / tight-fit per bag
 │   ├── ComplianceObserver.java    # Runs all ComplianceRules on Trip updates
 │   ├── TipsEngine.java            # Computes luggage recommendations & live tips
-│   └── TripSession.java           # Subject/Coordinator wiring Trip + Observers
+│   └── TripSession.java           # Subject: changes the Trip and notifies observers
 └── web/
-    └── Main.java                  # Javalin local server (port 8080) & JSON API
+    ├── Main.java                  # Composition root: wires objects, starts Javalin (port 8080)
+    ├── ApiController.java         # One method per use case; maps HTTP routes to TripSession
+    ├── ResponsePresenter.java     # Builds read-only response objects for the GUI
+    └── dto/                       # Request/response records (CreateTripRequest, StateResponse, ...)
+
+src/main/resources/public/
+├── index.html                     # Page markup
+├── style.css
+└── js/
+    ├── main.js                    # Creates the PackWiseGUI object
+    ├── packwise-gui.js            # PackWiseGUI: the webpage as an object (one method per use case)
+    ├── api-client.js              # ApiClient: HTTP calls to ApiController
+    ├── item-menu.js               # ItemMenu: pop-up "move / edit / remove" menu
+    └── ui-format.js               # UiFormat: labels, icons, escaping, bag illustration
 ```
 
 ---
 
-## 4. Local REST API Contract (`Main.java`)
+## 4. Local REST API Contract (`ApiController.java`)
 
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -119,7 +138,7 @@ src/main/java/com/packwise/
 ---
 
 ## 5. Verification & UML Deliverables
-* **Automated Tests:** `src/test/java/com/packwise/PackWiseTest.java` (run with `./mvnw test`).
+* **Automated Tests:** `src/test/java/com/packwise/` — `PackWiseTest` (use cases through `TripSession`), `ApiControllerTest` (server boundary), `TripTest` (model & factories). Run with `./mvnw test`.
 * **UML Documentation & Images:** Located in `docs/uml/`:
   * `docs/uml/use-cases.md` + `docs/uml/images/use-case-diagram.svg`
   * `docs/uml/class-diagram.md` + `docs/uml/images/class-diagram.svg`

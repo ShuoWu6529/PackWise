@@ -1,5 +1,8 @@
 package com.packwise.model;
 
+import com.packwise.policy.AirlinePolicy;
+import com.packwise.policy.BaggageAllowance;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -7,9 +10,14 @@ import java.util.Optional;
 
 /**
  * Abstract base class for all luggage containers.
- * Demonstrates inheritance and composition with Dimensions and PackableItem.
+ * Composed of Dimensions; aggregates the PackableItems currently packed inside it.
+ * Each subclass states its own category, whether it travels in the cabin, and which
+ * airline allowance applies to it, so no other class needs to switch on the bag type.
  */
 public abstract class Luggage {
+    public static final double TIGHT_THRESHOLD_PERCENT = 85.0;
+    public static final double FULL_PERCENT = 100.0;
+
     private final String id;
     private final String name;
     private final Dimensions dimensions;
@@ -18,6 +26,9 @@ public abstract class Luggage {
     private final List<PackableItem> items = new ArrayList<>();
 
     protected Luggage(String id, String name, Dimensions dimensions, double maxCapacityL, double emptyWeightKg) {
+        if (id == null || id.isBlank() || name == null || name.isBlank() || dimensions == null) {
+            throw new IllegalArgumentException("Luggage needs an id, a name and dimensions.");
+        }
         if (maxCapacityL <= 0 || emptyWeightKg < 0) {
             throw new IllegalArgumentException("Capacity must be positive and empty weight non-negative.");
         }
@@ -31,6 +42,9 @@ public abstract class Luggage {
     public abstract String getCategory();
 
     public abstract boolean isCabinBag();
+
+    /** Returns the part of the airline policy that applies to this kind of bag. */
+    public abstract BaggageAllowance getAllowance(AirlinePolicy policy);
 
     public String getId() {
         return id;
@@ -56,6 +70,10 @@ public abstract class Luggage {
         return Collections.unmodifiableList(items);
     }
 
+    public boolean isEmpty() {
+        return items.isEmpty();
+    }
+
     public void addItem(PackableItem item) {
         if (item == null) {
             throw new IllegalArgumentException("Item cannot be null.");
@@ -78,16 +96,16 @@ public abstract class Luggage {
 
     public double getUsedVolumeL() {
         double sum = items.stream().mapToDouble(PackableItem::getVolumeL).sum();
-        return Math.round(sum * 100.0) / 100.0;
+        return round2(sum);
     }
 
     public double getItemsWeightKg() {
         double sum = items.stream().mapToDouble(PackableItem::getWeightKg).sum();
-        return Math.round(sum * 100.0) / 100.0;
+        return round2(sum);
     }
 
     public double getTotalWeightKg() {
-        return Math.round((emptyWeightKg + getItemsWeightKg()) * 100.0) / 100.0;
+        return round2(emptyWeightKg + getItemsWeightKg());
     }
 
     public double getFillPercentage() {
@@ -98,13 +116,18 @@ public abstract class Luggage {
         return getUsedVolumeL() > maxCapacityL;
     }
 
-    public String getCapacityStatus() {
+    public CapacityStatus getCapacityStatus() {
         double pct = getFillPercentage();
-        if (pct > 100.0) {
-            return "OVERFLOW";
-        } else if (pct >= 85.0) {
-            return "TIGHT";
+        if (pct > FULL_PERCENT) {
+            return CapacityStatus.OVERFLOW;
         }
-        return "SAFE";
+        if (pct >= TIGHT_THRESHOLD_PERCENT) {
+            return CapacityStatus.TIGHT;
+        }
+        return CapacityStatus.SAFE;
+    }
+
+    private static double round2(double value) {
+        return Math.round(value * 100.0) / 100.0;
     }
 }
