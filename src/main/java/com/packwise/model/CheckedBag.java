@@ -7,6 +7,8 @@ import com.packwise.policy.BaggageAllowance;
  * Cargo-hold checked suitcase (default 72L). Not accessible during flight.
  */
 public class CheckedBag extends Luggage {
+    public static final String CATEGORY = "CHECKED_BAG";
+
     public CheckedBag(String id, String name, Dimensions dimensions, double maxCapacityL, double emptyWeightKg) {
         super(id, name, dimensions, maxCapacityL, emptyWeightKg);
     }
@@ -17,7 +19,7 @@ public class CheckedBag extends Luggage {
 
     @Override
     public String getCategory() {
-        return "CHECKED_BAG";
+        return CATEGORY;
     }
 
     @Override

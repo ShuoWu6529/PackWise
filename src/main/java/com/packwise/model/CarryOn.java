@@ -7,6 +7,8 @@ import com.packwise.policy.BaggageAllowance;
  * Overhead-bin carry-on suitcase (default 38L). Travels in the cabin.
  */
 public class CarryOn extends Luggage {
+    public static final String CATEGORY = "CARRY_ON";
+
     public CarryOn(String id, String name, Dimensions dimensions, double maxCapacityL, double emptyWeightKg) {
         super(id, name, dimensions, maxCapacityL, emptyWeightKg);
     }
@@ -17,7 +19,7 @@ public class CarryOn extends Luggage {
 
     @Override
     public String getCategory() {
-        return "CARRY_ON";
+        return CATEGORY;
     }
 
     @Override

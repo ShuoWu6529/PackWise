@@ -7,6 +7,8 @@ import com.packwise.policy.BaggageAllowance;
  * Under-seat personal item (e.g., 16L daypack). Always travels in the cabin.
  */
 public class PersonalItem extends Luggage {
+    public static final String CATEGORY = "PERSONAL_ITEM";
+
     public PersonalItem(String id, String name, Dimensions dimensions, double maxCapacityL, double emptyWeightKg) {
         super(id, name, dimensions, maxCapacityL, emptyWeightKg);
     }
@@ -17,7 +19,7 @@ public class PersonalItem extends Luggage {
 
     @Override
     public String getCategory() {
-        return "PERSONAL_ITEM";
+        return CATEGORY;
     }
 
     @Override

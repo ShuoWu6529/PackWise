@@ -56,6 +56,9 @@ All reference data is stored locally in JSON files under `src/main/resources/dat
 * Automated bin-packing / auto-sort algorithms
 * User accounts, authentication, or database servers
 
+### Persistence
+* The active trip (choices, items and which bag each item is in) is saved automatically to a local JSON file (`~/.packwise/trip.json`, or the path in `-Dpackwise.dataFile`) after every change and reopened on startup. An unreadable file is reported and the app starts on the example trip. No database is used.
+
 ---
 
 ## 3. OOP Architecture & Package Map
@@ -75,6 +78,7 @@ src/main/java/com/packwise/
 │   ├── PersonalItem.java          # Concrete Luggage subclass (cabin, 16L)
 │   ├── CarryOn.java               # Concrete Luggage subclass (cabin, 38L)
 │   ├── CheckedBag.java            # Concrete Luggage subclass (hold, 72L)
+│   ├── LuggageFactory.java        # Rebuilds a preset bag from its category
 │   └── Trip.java                  # Aggregate root: owns add / find / remove / move of items
 ├── policy/
 │   ├── AirlinePolicy.java         # Abstract airline tier policy (3 BaggageAllowance objects)
@@ -107,8 +111,15 @@ src/main/java/com/packwise/
 │   ├── LuggageRecommender.java    # Observer: recommends bag type/size & features
 │   ├── TravelTipsGenerator.java   # Observer: writes weather, fragile, destination & customs tips
 │   └── TripSession.java           # Facade over the packing subsystem + Observer subject
+├── persistence/
+│   ├── TripStore.java             # Interface: save(snapshot) / load()
+│   ├── JsonFileTripStore.java     # TripStore writing one local JSON file (atomic replace)
+│   ├── TripSnapshot.java          # Saved form of a Trip; toTrip(catalog) rebuilds it
+│   ├── LuggageSnapshot.java       # Saved form of one bag and its items
+│   ├── ItemSnapshot.java          # Saved form of one item (keeps its id)
+│   └── TripAutoSaver.java         # Observer: saves the trip after every change
 └── web/
-    ├── Main.java                  # Composition root: wires objects, starts Javalin (port 8080)
+    ├── Main.java                  # Composition root: wires objects, reopens the saved trip, starts Javalin (port 8080)
     ├── ApiController.java         # One method per use case; maps HTTP routes to TripSession
     ├── ResponsePresenter.java     # Builds read-only response objects for the GUI
     └── dto/                       # Request/response records (CreateTripRequest, StateResponse, ...)
@@ -141,7 +152,7 @@ src/main/resources/public/
 ---
 
 ## 5. Verification & UML Deliverables
-* **Automated Tests:** `src/test/java/com/packwise/` — `PackWiseTest` (use cases through `TripSession`), `ApiControllerTest` (server boundary), `TripTest` (model & factories). Run with `./mvnw test`.
+* **Automated Tests:** `src/test/java/com/packwise/` — `PackWiseTest` (use cases through `TripSession`), `ApiControllerTest` (server boundary), `TripTest` (model & factories), `PersistenceTest` (saving and restart). Run with `./mvnw test`.
 * **UML Documentation & Images:** Located in `docs/uml/`:
   * `docs/uml/use-cases.md` + `docs/uml/images/use-case-diagram.svg`
   * `docs/uml/class-diagram.md` + `docs/uml/images/class-diagram.svg`

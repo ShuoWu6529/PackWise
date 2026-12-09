@@ -77,6 +77,15 @@ public class TripSession {
         return trip;
     }
 
+    /** Makes an existing trip (for example one loaded from disk) the active trip. */
+    public void openTrip(Trip trip) {
+        if (trip == null) {
+            throw new IllegalArgumentException("Trip cannot be null.");
+        }
+        this.currentTrip = trip;
+        notifyObservers();
+    }
+
     public PackableItem addCustomItem(String name, String category, double weightKg, double volumeL,
                                       int liquidMl, Set<ItemTag> tags, String targetContainerId) {
         Trip trip = requireTrip();

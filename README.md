@@ -27,13 +27,19 @@ mvnw.cmd test
 ### 3. Start the Application
 **macOS / Linux:**
 ```bash
-./mvnw exec:java
+./mvnw clean compile exec:java
 ```
 **Windows (PowerShell / CMD):**
 ```cmd
-mvnw.cmd exec:java
+mvnw.cmd clean compile exec:java
 ```
-Then open **[http://localhost:8080](http://localhost:8080)** in your browser.
+Then open **[http://localhost:8080](http://localhost:8080)** in your browser. Stop the server with **Ctrl+C**.
+
+### 4. Where Your Trip Is Saved
+PackWise saves your trip automatically after every change and reopens it the next time you start the app.
+* **Location:** `~/.packwise/trip.json` (on Windows: `C:\Users\<you>\.packwise\trip.json`). The exact path is printed when the server starts.
+* **Start fresh:** stop the server and delete that file; the app reopens on the example trip.
+* **Use another file:** `./mvnw clean compile exec:java -Dpackwise.dataFile=/path/to/trip.json`
 
 ---
 
@@ -43,6 +49,7 @@ Then open **[http://localhost:8080](http://localhost:8080)** in your browser.
 src/main/java/com/packwise/
 ├── model/      # Trip, Destination, Dimensions, PackableItem, ItemTemplate, CapacityStatus, abstract Luggage (PersonalItem, CarryOn, CheckedBag)
 ├── policy/     # Abstract AirlinePolicy (Budget, Standard, Premium) + BaggageAllowance, AirlinePolicyFactory, ComplianceRule (AirlineLimitRule, SecurityRule, CustomsProhibitionRule)
+├── persistence/# TripStore + JsonFileTripStore, TripSnapshot (+ LuggageSnapshot, ItemSnapshot), TripAutoSaver
 ├── service/    # TripSession, TripObserver (CapacityObserver, ComplianceObserver, LuggageRecommender, TravelTipsGenerator), FindingProvider / LuggageAdviceProvider / TipProvider, CatalogRepository/DataRepository, PackingStrategy + PackingStrategyFactory
 └── web/        # Main (composition root), ApiController, ResponsePresenter, dto/ request & response records
 src/main/resources/public/js/
@@ -56,7 +63,8 @@ src/main/resources/public/js/
 * **Factory (creational):** `AirlinePolicyFactory`, `PackingStrategyFactory`, and each bag's `createDefault(id)`.
 * **Flyweight (structural):** `AirlinePolicyFactory` keeps a pool with one shared, immutable `AirlinePolicy` per tier and returns it to every trip instead of creating new objects.
 * **Facade (structural):** `TripSession` gives callers one simple method per action (`createTrip`, `addCustomItem`, `moveItem`, ...) and hides the catalog, factories, strategy, `Trip`, bags and observers behind it.
-* **Observer Pattern:** `TripSession` notifies every registered `TripObserver` (`CapacityObserver`, `ComplianceObserver`, `LuggageRecommender`, `TravelTipsGenerator`) whenever items are added, resized, moved or removed.
+* **Observer Pattern:** `TripSession` notifies every registered `TripObserver` (`CapacityObserver`, `ComplianceObserver`, `LuggageRecommender`, `TravelTipsGenerator`, `TripAutoSaver`) whenever items are added, resized, moved or removed.
+* **Persistence:** `TripAutoSaver` (an observer) saves a `TripSnapshot` through the `TripStore` interface after every change; `JsonFileTripStore` writes it atomically to a local JSON file, and `Main` reopens it on startup.
 * **SOLID:** small single-purpose classes (SRP); new rules, bags or tiers are added as new classes (OCP); subclasses are fully substitutable (LSP); purpose-specific advice lives in `TripPurpose`, so adding a purpose needs no if-chain edits (OCP); small interfaces `TripObserver`, `FindingProvider`, `LuggageAdviceProvider`, `TipProvider`, `ComplianceRule`, `CatalogRepository` (ISP); `TripSession` and `ResponsePresenter` depend only on those abstractions, wired in `Main` (DIP).
 * **Project Specification:** See [docs/SPECS.md](docs/SPECS.md) for full feature scope, package map, and API contract.
 * **UML Documentation & Images:**
