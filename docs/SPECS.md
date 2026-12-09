@@ -41,12 +41,12 @@ All reference data is stored locally in JSON files under `src/main/resources/dat
   * **Red (`OVERFLOW`)**: `> 100%` capacity — shakes and displays a pulsing **"Risk of Overflow!"** badge.
 
 ### F4. Airline Tier, Security & Customs Compliance Engine
-* Powered by the **Observer Pattern** (`TripSession` notifies `CapacityObserver`, `ComplianceObserver`, and `TipsEngine` on every mutation) and polymorphic **`ComplianceRule`** implementations:
+* Powered by the **Observer Pattern** (`TripSession` notifies `CapacityObserver`, `ComplianceObserver`, `LuggageRecommender`, and `TravelTipsGenerator` on every mutation) and polymorphic **`ComplianceRule`** implementations:
   * **`AirlineLimitRule`** (against `BudgetAirlinePolicy`, `StandardAirlinePolicy`, or `PremiumAirlinePolicy`): checks included bag counts, bag dimensions (`L × W × H`), and total packed weight (empty bag + items).
   * **`SecurityRule`**: flags liquids `> 100 ml` in cabin bags (`ERROR`) and lithium batteries packed in checked bags (`ERROR`), plus reminds users to pack unpacked lithium batteries in cabin bags (`TIP`).
   * **`CustomsProhibitionRule`**: flags destination-banned items (e.g., `PROHIBITED_FOOD` such as meat/produce entering Japan or Australia) as `PROHIBITED`.
 
-### F5. Dynamic Tips & Luggage Type Advisor (`TipsEngine`)
+### F5. Dynamic Tips & Luggage Type Advisor (`LuggageRecommender` + `TravelTipsGenerator`)
 * Continuously recommends **what luggage type and capacity to look for** (e.g., *Carry-On (35L+)* vs. *Checked Suitcase (55L+)*) rather than commercial brands.
 * Suggests key luggage traits with context (*Waterproof / Weather-Resistant*, *Hard-Shell / Padded Protection*, *4-Wheel Spinner*, *Backpack Straps*) and displays destination-specific travel and customs advisories.
 
@@ -65,7 +65,7 @@ src/main/java/com/packwise/
 ├── model/
 │   ├── Dimensions.java            # Immutable LxWxH value object & fitsWithin()
 │   ├── Season.java                # Enum: SPRING, SUMMER, FALL, WINTER
-│   ├── TripPurpose.java           # Enum: BUSINESS, LEISURE, OUTDOOR
+│   ├── TripPurpose.java           # Enum: BUSINESS, LEISURE, OUTDOOR (+ luggage feature, weather exposure)
 │   ├── ItemTag.java               # Enum: LIQUID, LITHIUM_BATTERY, PROHIBITED_FOOD, FRAGILE, ESSENTIAL
 │   ├── CapacityStatus.java        # Enum: SAFE, TIGHT, OVERFLOW
 │   ├── PackableItem.java          # Encapsulated item with validated weight/volume/liquidMl
@@ -82,7 +82,7 @@ src/main/java/com/packwise/
 │   ├── BudgetAirlinePolicy.java   # Strict personal-item-only tier (7 kg)
 │   ├── StandardAirlinePolicy.java # 1 personal + 1 carry-on (10 kg) + 1 checked (23 kg)
 │   ├── PremiumAirlinePolicy.java  # 1 personal + 1 carry-on (14 kg) + 2 checked (32 kg)
-│   ├── AirlinePolicyFactory.java  # Factory for AirlinePolicy tiers
+│   ├── AirlinePolicyFactory.java  # Factory + Flyweight pool: one shared policy per tier
 │   ├── ComplianceSeverity.java    # Enum: PROHIBITED, ERROR, WARNING, TIP
 │   ├── ComplianceFinding.java     # Immutable finding
 │   ├── ComplianceRule.java        # Polymorphic rule interface
@@ -102,8 +102,11 @@ src/main/java/com/packwise/
 │   ├── FindingProvider.java       # Interface: getLatestFindings()
 │   ├── CapacityObserver.java      # Monitors overflow / tight-fit per bag
 │   ├── ComplianceObserver.java    # Runs all ComplianceRules on Trip updates
-│   ├── TipsEngine.java            # Computes luggage recommendations & live tips
-│   └── TripSession.java           # Subject: changes the Trip and notifies observers
+│   ├── LuggageAdviceProvider.java # Interface: recommended bag type + features
+│   ├── TipProvider.java           # Interface: travel tips
+│   ├── LuggageRecommender.java    # Observer: recommends bag type/size & features
+│   ├── TravelTipsGenerator.java   # Observer: writes weather, fragile, destination & customs tips
+│   └── TripSession.java           # Facade over the packing subsystem + Observer subject
 └── web/
     ├── Main.java                  # Composition root: wires objects, starts Javalin (port 8080)
     ├── ApiController.java         # One method per use case; maps HTTP routes to TripSession

@@ -43,7 +43,7 @@ Then open **[http://localhost:8080](http://localhost:8080)** in your browser.
 src/main/java/com/packwise/
 ├── model/      # Trip, Destination, Dimensions, PackableItem, ItemTemplate, CapacityStatus, abstract Luggage (PersonalItem, CarryOn, CheckedBag)
 ├── policy/     # Abstract AirlinePolicy (Budget, Standard, Premium) + BaggageAllowance, AirlinePolicyFactory, ComplianceRule (AirlineLimitRule, SecurityRule, CustomsProhibitionRule)
-├── service/    # TripSession, TripObserver (CapacityObserver, ComplianceObserver, TipsEngine), FindingProvider, CatalogRepository/DataRepository, PackingStrategy + PackingStrategyFactory
+├── service/    # TripSession, TripObserver (CapacityObserver, ComplianceObserver, LuggageRecommender, TravelTipsGenerator), FindingProvider / LuggageAdviceProvider / TipProvider, CatalogRepository/DataRepository, PackingStrategy + PackingStrategyFactory
 └── web/        # Main (composition root), ApiController, ResponsePresenter, dto/ request & response records
 src/main/resources/public/js/
                 # PackWiseGUI (the webpage object), ApiClient, ItemMenu, UiFormat, main.js
@@ -53,9 +53,11 @@ src/main/resources/public/js/
 * **Inheritance & Polymorphism:** `Luggage` hierarchy (`PersonalItem`, `CarryOn`, `CheckedBag`); each bag picks its own `BaggageAllowance` from the `AirlinePolicy` hierarchy (`BudgetAirlinePolicy`, `StandardAirlinePolicy`, `PremiumAirlinePolicy`), so no class switches on bag type.
 * **Composition & Aggregation:** `Trip` is composed of its `Luggage`; `Luggage` is composed of `Dimensions` and aggregates the `PackableItem`s packed in it.
 * **Strategy + Template Method:** `PackingStrategy` implementations (`BusinessPackingStrategy`, `LeisurePackingStrategy`, `OutdoorPackingStrategy`) share the `AbstractPackingStrategy` skeleton; `PackingStrategyFactory` chooses one per trip purpose.
-* **Factory:** `AirlinePolicyFactory`, `PackingStrategyFactory`, and each bag's `createDefault(id)`.
-* **Observer Pattern:** `TripSession` notifies every registered `TripObserver` (`CapacityObserver`, `ComplianceObserver`, `TipsEngine`) whenever items are added, resized, moved or removed.
-* **SOLID:** small single-purpose classes (SRP); new rules, bags or tiers are added as new classes (OCP); subclasses are fully substitutable (LSP); small interfaces `TripObserver`, `FindingProvider`, `ComplianceRule`, `CatalogRepository` (ISP); `TripSession` depends on `CatalogRepository` and `TripObserver` abstractions, wired in `Main` (DIP).
+* **Factory (creational):** `AirlinePolicyFactory`, `PackingStrategyFactory`, and each bag's `createDefault(id)`.
+* **Flyweight (structural):** `AirlinePolicyFactory` keeps a pool with one shared, immutable `AirlinePolicy` per tier and returns it to every trip instead of creating new objects.
+* **Facade (structural):** `TripSession` gives callers one simple method per action (`createTrip`, `addCustomItem`, `moveItem`, ...) and hides the catalog, factories, strategy, `Trip`, bags and observers behind it.
+* **Observer Pattern:** `TripSession` notifies every registered `TripObserver` (`CapacityObserver`, `ComplianceObserver`, `LuggageRecommender`, `TravelTipsGenerator`) whenever items are added, resized, moved or removed.
+* **SOLID:** small single-purpose classes (SRP); new rules, bags or tiers are added as new classes (OCP); subclasses are fully substitutable (LSP); purpose-specific advice lives in `TripPurpose`, so adding a purpose needs no if-chain edits (OCP); small interfaces `TripObserver`, `FindingProvider`, `LuggageAdviceProvider`, `TipProvider`, `ComplianceRule`, `CatalogRepository` (ISP); `TripSession` and `ResponsePresenter` depend only on those abstractions, wired in `Main` (DIP).
 * **Project Specification:** See [docs/SPECS.md](docs/SPECS.md) for full feature scope, package map, and API contract.
 * **UML Documentation & Images:**
   * [Use Cases & Descriptions](docs/uml/use-cases.md) ([PNG](docs/uml/images/use-case-diagram.png) · [SVG](docs/uml/images/use-case-diagram.svg))

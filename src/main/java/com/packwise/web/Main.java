@@ -9,7 +9,8 @@ import com.packwise.service.CapacityObserver;
 import com.packwise.service.CatalogRepository;
 import com.packwise.service.ComplianceObserver;
 import com.packwise.service.DataRepository;
-import com.packwise.service.TipsEngine;
+import com.packwise.service.LuggageRecommender;
+import com.packwise.service.TravelTipsGenerator;
 import com.packwise.service.TripSession;
 import io.javalin.Javalin;
 import io.javalin.http.staticfiles.Location;
@@ -33,16 +34,18 @@ public class Main {
                 new SecurityRule(),
                 new CustomsProhibitionRule()
         ));
-        TipsEngine tipsEngine = new TipsEngine();
+        LuggageRecommender luggageRecommender = new LuggageRecommender();
+        TravelTipsGenerator tipsGenerator = new TravelTipsGenerator();
         session.registerObserver(capacityObserver);
         session.registerObserver(complianceObserver);
-        session.registerObserver(tipsEngine);
+        session.registerObserver(luggageRecommender);
+        session.registerObserver(tipsGenerator);
 
         // Open the page on a ready-made example trip
         session.createTrip("JP", Season.WINTER, TripPurpose.BUSINESS, 5, "STANDARD");
 
         ResponsePresenter presenter = new ResponsePresenter(
-                session, catalog, List.of(capacityObserver, complianceObserver), tipsEngine);
+                session, catalog, List.of(capacityObserver, complianceObserver), luggageRecommender, tipsGenerator);
         ApiController controller = new ApiController(session, presenter);
 
         Javalin app = Javalin.create(config -> config.staticFiles.add("/public", Location.CLASSPATH));

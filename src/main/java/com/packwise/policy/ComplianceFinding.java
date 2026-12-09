@@ -1,7 +1,7 @@
 package com.packwise.policy;
 
 /**
- * Represents a single compliance issue, warning, or advisory tip produced by a ComplianceRule or TipsEngine.
+ * Represents a single compliance issue, warning, or advisory tip produced by a ComplianceRule or the CapacityObserver.
  */
 public class ComplianceFinding {
     private final ComplianceSeverity severity;

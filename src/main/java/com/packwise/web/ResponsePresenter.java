@@ -8,7 +8,8 @@ import com.packwise.policy.AirlinePolicyFactory;
 import com.packwise.policy.ComplianceFinding;
 import com.packwise.service.CatalogRepository;
 import com.packwise.service.FindingProvider;
-import com.packwise.service.TipsEngine;
+import com.packwise.service.LuggageAdviceProvider;
+import com.packwise.service.TipProvider;
 import com.packwise.service.TripSession;
 import com.packwise.web.dto.AdvisoryView;
 import com.packwise.web.dto.CatalogResponse;
@@ -21,19 +22,23 @@ import java.util.List;
 /**
  * Builds the read-only response objects the GUI receives. Its only job is turning domain
  * objects into views (Single Responsibility); it never changes the trip.
+ * It only knows the provider interfaces, not the concrete observers (Dependency Inversion).
  */
 public class ResponsePresenter {
     private final TripSession session;
     private final CatalogRepository catalog;
     private final List<FindingProvider> findingProviders;
-    private final TipsEngine tipsEngine;
+    private final LuggageAdviceProvider luggageAdvice;
+    private final TipProvider tipProvider;
 
     public ResponsePresenter(TripSession session, CatalogRepository catalog,
-                             List<FindingProvider> findingProviders, TipsEngine tipsEngine) {
+                             List<FindingProvider> findingProviders, LuggageAdviceProvider luggageAdvice,
+                             TipProvider tipProvider) {
         this.session = session;
         this.catalog = catalog;
         this.findingProviders = new ArrayList<>(findingProviders);
-        this.tipsEngine = tipsEngine;
+        this.luggageAdvice = luggageAdvice;
+        this.tipProvider = tipProvider;
     }
 
     public StateResponse presentState() {
@@ -41,7 +46,7 @@ public class ResponsePresenter {
         if (trip == null) {
             throw new IllegalStateException("No trip has been created yet.");
         }
-        return new StateResponse(TripView.from(trip), collectFindings(), AdvisoryView.from(tipsEngine));
+        return new StateResponse(TripView.from(trip), collectFindings(), AdvisoryView.from(luggageAdvice, tipProvider));
     }
 
     public CatalogResponse presentCatalog() {

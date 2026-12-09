@@ -1,6 +1,7 @@
 package com.packwise.web.dto;
 
-import com.packwise.service.TipsEngine;
+import com.packwise.service.LuggageAdviceProvider;
+import com.packwise.service.TipProvider;
 
 import java.util.List;
 
@@ -9,11 +10,11 @@ import java.util.List;
  */
 public record AdvisoryView(String recommendedBagType, List<String> recommendedFeatures, List<String> tips) {
 
-    public static AdvisoryView from(TipsEngine tipsEngine) {
+    public static AdvisoryView from(LuggageAdviceProvider luggageAdvice, TipProvider tipProvider) {
         return new AdvisoryView(
-                tipsEngine.getRecommendedBagType(),
-                tipsEngine.getRecommendedFeatures(),
-                tipsEngine.getDynamicTips()
+                luggageAdvice.getRecommendedBagType(),
+                luggageAdvice.getRecommendedFeatures(),
+                tipProvider.getTips()
         );
     }
 }

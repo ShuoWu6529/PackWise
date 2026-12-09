@@ -17,7 +17,14 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Subject in the Observer pattern and the single entry point for changing the active Trip.
+ * Facade over the packing subsystem, and Subject in the Observer pattern.
+ *
+ * Facade: callers (ApiController, tests) make one simple call such as createTrip() or moveItem();
+ * TripSession hides the many objects involved (CatalogRepository, AirlinePolicyFactory, Trip,
+ * Luggage subclasses, PackingStrategyFactory, PackingStrategy, observers).
+ *
+ * Observer: after every change it notifies all registered TripObservers.
+ *
  * It depends only on abstractions (CatalogRepository, TripObserver); which observers exist is
  * decided by the caller (Main), not here (Dependency Inversion).
  */

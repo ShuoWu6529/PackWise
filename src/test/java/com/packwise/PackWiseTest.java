@@ -135,11 +135,30 @@ class PackWiseTest {
     }
 
     @Test
-    void tipsEngineRecommendsWaterproofBagForOutdoorTrips() {
+    void luggageRecommenderSuggestsWaterproofBagAndPurposeFeatureForOutdoorTrips() {
         session.createTrip("AU", Season.SUMMER, TripPurpose.OUTDOOR, 4, "STANDARD");
 
-        assertTrue(app.tipsEngine.getRecommendedFeatures().stream()
-                .anyMatch(f -> f.contains("Waterproof")));
-        assertFalse(app.tipsEngine.getDynamicTips().isEmpty());
+        List<String> features = app.luggageRecommender.getRecommendedFeatures();
+        assertTrue(features.stream().anyMatch(f -> f.contains("Waterproof")));
+        assertTrue(features.contains(TripPurpose.OUTDOOR.getLuggageFeature().orElseThrow()));
+    }
+
+    @Test
+    void luggageRecommenderSizesBagToPackingList() {
+        session.createTrip("UK", Season.SUMMER, TripPurpose.LEISURE, 1, "STANDARD");
+        session.addCustomItem("Huge Duffel Contents", "Custom", 5.0, 40.0, 0,
+                EnumSet.noneOf(ItemTag.class), "UNPACKED");
+
+        assertTrue(app.luggageRecommender.getRecommendedBagType().startsWith("Checked Suitcase"));
+    }
+
+    @Test
+    void tipsGeneratorAddsFragileAndCustomsTips() {
+        session.createTrip("JP", Season.WINTER, TripPurpose.BUSINESS, 3, "STANDARD");
+        session.addCustomItem("Glass Vase", "Gift", 1.0, 2.0, 0, EnumSet.of(ItemTag.FRAGILE), "checked-1");
+
+        List<String> tips = app.tipsGenerator.getTips();
+        assertTrue(tips.stream().anyMatch(t -> t.contains("fragile")));
+        assertTrue(tips.stream().anyMatch(t -> t.startsWith("Customs note (Japan)")));
     }
 }

@@ -25,6 +25,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -84,6 +85,16 @@ class TripTest {
         assertEquals(10.0, PersonalItem.createDefault("p").getAllowance(premium).getMaxWeightKg());
         assertEquals(14.0, CarryOn.createDefault("c").getAllowance(premium).getMaxWeightKg());
         assertEquals(2, CheckedBag.createDefault("k").getAllowance(premium).getMaxCount());
+    }
+
+    @Test
+    void airlinePolicyFactorySharesOnePolicyObjectPerTier() {
+        AirlinePolicy first = AirlinePolicyFactory.fromCode("budget");
+        AirlinePolicy second = AirlinePolicyFactory.fromCode("BUDGET");
+
+        assertSame(first, second, "Flyweight: the same tier must return the same shared object.");
+        assertSame(AirlinePolicyFactory.fromCode(null), AirlinePolicyFactory.fromCode("STANDARD"));
+        assertEquals(3, AirlinePolicyFactory.getAllTiers().size());
     }
 
     @Test

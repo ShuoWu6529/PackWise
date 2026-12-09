@@ -8,7 +8,8 @@ import com.packwise.service.CapacityObserver;
 import com.packwise.service.CatalogRepository;
 import com.packwise.service.ComplianceObserver;
 import com.packwise.service.DataRepository;
-import com.packwise.service.TipsEngine;
+import com.packwise.service.LuggageRecommender;
+import com.packwise.service.TravelTipsGenerator;
 import com.packwise.service.TripSession;
 import com.packwise.web.ApiController;
 import com.packwise.web.ResponsePresenter;
@@ -25,15 +26,17 @@ final class TestFixture {
     final CapacityObserver capacityObserver = new CapacityObserver();
     final ComplianceObserver complianceObserver = new ComplianceObserver(List.of(
             new AirlineLimitRule(), new SecurityRule(), new CustomsProhibitionRule()));
-    final TipsEngine tipsEngine = new TipsEngine();
+    final LuggageRecommender luggageRecommender = new LuggageRecommender();
+    final TravelTipsGenerator tipsGenerator = new TravelTipsGenerator();
     final ApiController controller;
 
     TestFixture() {
         session.registerObserver(capacityObserver);
         session.registerObserver(complianceObserver);
-        session.registerObserver(tipsEngine);
+        session.registerObserver(luggageRecommender);
+        session.registerObserver(tipsGenerator);
         ResponsePresenter presenter = new ResponsePresenter(
-                session, catalog, List.of(capacityObserver, complianceObserver), tipsEngine);
+                session, catalog, List.of(capacityObserver, complianceObserver), luggageRecommender, tipsGenerator);
         controller = new ApiController(session, presenter);
     }
 

@@ -156,6 +156,16 @@ public class Trip {
         return all;
     }
 
+    /** True when any item, packed or not, carries the given tag. */
+    public boolean containsItemTagged(ItemTag tag) {
+        return getAllItems().stream().anyMatch(item -> item.hasTag(tag));
+    }
+
+    /** True when the bags will face rain at the destination or an outdoor trip. */
+    public boolean needsWeatherProtection() {
+        return destination.isRainyIn(season) || purpose.isWeatherExposed();
+    }
+
     public double getTotalItemsVolumeL() {
         double sum = getAllItems().stream().mapToDouble(PackableItem::getVolumeL).sum();
         return Math.round(sum * 100.0) / 100.0;
