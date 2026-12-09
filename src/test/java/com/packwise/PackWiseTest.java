@@ -36,7 +36,7 @@ class PackWiseTest {
 
     @Test
     void starterListGeneratesItemsForTripContext() {
-        session.createTrip("JP", Season.WINTER, TripPurpose.BUSINESS, 5, "STANDARD");
+        session.createTrip("JP", Season.WINTER, TripPurpose.BUSINESS, 5, "NORMAL");
         List<PackableItem> unpacked = session.getCurrentTrip().getUnpackedItems();
 
         assertFalse(unpacked.isEmpty(), "Starter packing list should not be empty.");
@@ -48,7 +48,7 @@ class PackWiseTest {
 
     @Test
     void overpackingPersonalItemTriggersOverflowAlert() {
-        session.createTrip("US", Season.SUMMER, TripPurpose.LEISURE, 3, "STANDARD");
+        session.createTrip("US", Season.SUMMER, TripPurpose.TOURISM, 3, "NORMAL");
         PackableItem bulky = session.addCustomItem("Bulky Gear", "Custom", 3.0, 20.0, 0,
                 EnumSet.noneOf(ItemTag.class), "personal-1");
 
@@ -67,7 +67,7 @@ class PackWiseTest {
 
     @Test
     void securityRuleFlagsOver100mlLiquidInCabinAndLithiumBatteryInChecked() {
-        session.createTrip("UK", Season.FALL, TripPurpose.LEISURE, 4, "STANDARD");
+        session.createTrip("UK", Season.FALL, TripPurpose.TOURISM, 4, "PREMIUM");
 
         PackableItem cologne = session.addCustomItem("Cologne 150ml", "Toiletries", 0.3, 0.3, 150,
                 EnumSet.of(ItemTag.LIQUID), "carryon-1");
@@ -91,9 +91,10 @@ class PackWiseTest {
 
     @Test
     void customsRuleProhibitsMeatEnteringJapan() {
-        session.createTrip("JP", Season.SPRING, TripPurpose.LEISURE, 5, "STANDARD");
-        session.addCustomItem("Beef Jerky", "Food", 0.2, 0.4, 0,
-                EnumSet.of(ItemTag.PROHIBITED_FOOD), "checked-1");
+        session.createTrip("JP", Season.SPRING, TripPurpose.TOURISM, 5, "PREMIUM");
+        // The FOOD item type tags the item as restricted food on its own
+        session.addCustomItem("FOOD", "Beef Jerky", "Food", 0.2, 0.4, 0, 0,
+                EnumSet.noneOf(ItemTag.class), "checked-1");
 
         assertTrue(app.allFindings().stream()
                 .anyMatch(f -> f.getSeverity() == ComplianceSeverity.PROHIBITED
@@ -101,20 +102,77 @@ class PackWiseTest {
     }
 
     @Test
-    void budgetAirlineWarnsWhenCarryOnIsUsed() {
-        session.createTrip("US", Season.SUMMER, TripPurpose.LEISURE, 3, "BUDGET");
-        session.addCustomItem("Jacket", "Clothing", 1.0, 3.0, 0,
+    void airlineTiersStartWithTheBagsTheyInclude() {
+        assertStartingBags("BUDGET", 1);
+        assertStartingBags("NORMAL", 2);
+        assertStartingBags("PREMIUM", 3);
+        assertStartingBags("TRANSPACIFIC", 4);
+        assertTrue(session.getCurrentTrip().findLuggageById("checked-2").isPresent());
+    }
+
+    private void assertStartingBags(String tier, int expectedBags) {
+        session.createTrip("US", Season.SUMMER, TripPurpose.TOURISM, 3, tier);
+        assertEquals(expectedBags, session.getCurrentTrip().getLuggageContainers().size(), tier);
+        assertFalse(session.getCurrentTrip().exceedsBaggageAllowance(), tier);
+        assertFalse(app.allFindings().stream().anyMatch(f -> f.getCategory().equals("Extra Luggage Warning")), tier);
+    }
+
+    @Test
+    void addingExtraLuggageTriggersAlwaysOnWarningEvenWhenEmpty() {
+        session.createTrip("US", Season.SUMMER, TripPurpose.TOURISM, 3, "BUDGET");
+
+        // An empty carry-on on a Budget ticket is already above the allowance
+        Luggage extra = session.addExtraLuggage("CARRY_ON");
+        assertEquals("carryon-1", extra.getId());
+        assertTrue(session.getCurrentTrip().exceedsBaggageAllowance());
+        assertTrue(app.allFindings().stream()
+                .anyMatch(f -> f.getSeverity() == ComplianceSeverity.WARNING
+                        && f.getCategory().equals("Extra Luggage Warning")
+                        && f.getMessage().contains("Budget Airline")
+                        && f.getMessage().contains("Carry-Ons: 1/0")));
+
+        // Removing the extra bag clears the warning
+        session.removeLuggage(extra.getId());
+        assertFalse(session.getCurrentTrip().exceedsBaggageAllowance());
+        assertFalse(app.allFindings().stream().anyMatch(f -> f.getCategory().equals("Extra Luggage Warning")));
+    }
+
+    @Test
+    void removingABagReturnsItsItemsToTheToPackList() {
+        session.createTrip("US", Season.SUMMER, TripPurpose.TOURISM, 3, "NORMAL");
+        Luggage second = session.addExtraLuggage("CARRY_ON");
+        assertEquals("carryon-2", second.getId());
+        assertEquals("Carry-On Spinner #2 (38L)", second.getName());
+        PackableItem shoes = session.addCustomItem("Sneakers", "Footwear", 0.9, 4.0, 0,
+                EnumSet.noneOf(ItemTag.class), second.getId());
+
+        session.removeLuggage(second.getId());
+
+        assertTrue(session.getCurrentTrip().getUnpackedItems().contains(shoes));
+        assertTrue(session.getCurrentTrip().findLuggageById("carryon-2").isEmpty());
+    }
+
+    @Test
+    void batteryOver27000MahIsProhibitedAndSeasonalTipsAppear() {
+        session.createTrip("JP", Season.WINTER, TripPurpose.BUSINESS, 5, "NORMAL");
+        PackableItem bank = session.addCustomItem("BATTERY", "Oversized Power Bank", "Battery", 0.8, 0.7, 0, 30000,
                 EnumSet.noneOf(ItemTag.class), "carryon-1");
 
         assertTrue(app.allFindings().stream()
-                .anyMatch(f -> f.getCategory().equals("Airline Allowance")
-                        && f.getMessage().contains("Budget Airline")
-                        && f.getMessage().contains("carry-on bag")));
+                .anyMatch(f -> f.getSeverity() == ComplianceSeverity.PROHIBITED
+                        && f.getMessage().contains("27,000 mAh")));
+        List<String> tips = app.tipsGenerator.getTips();
+        assertTrue(tips.stream().anyMatch(t -> t.contains("In the winter, pack dense")));
+        assertTrue(tips.stream().anyMatch(t -> t.startsWith("Power banks must be under 27,000 mAh")));
+
+        // Resizing the battery below the limit clears the finding
+        session.updateItemSizing(bank.getId(), 0.8, 0.7, null, 20000);
+        assertFalse(app.allFindings().stream().anyMatch(f -> f.getMessage().contains("27,000 mAh")));
     }
 
     @Test
     void airlineWeightLimitComesFromTheBagsOwnAllowance() {
-        session.createTrip("US", Season.SUMMER, TripPurpose.LEISURE, 3, "BUDGET");
+        session.createTrip("US", Season.SUMMER, TripPurpose.TOURISM, 3, "BUDGET");
         // Budget personal item limit is 7 kg; backpack itself weighs 0.7 kg
         session.addCustomItem("Heavy Books", "Custom", 6.5, 4.0, 0,
                 EnumSet.noneOf(ItemTag.class), "personal-1");
@@ -125,7 +183,7 @@ class PackWiseTest {
 
     @Test
     void removingAnItemDeletesItFromTheTrip() {
-        session.createTrip("UK", Season.SPRING, TripPurpose.BUSINESS, 2, "STANDARD");
+        session.createTrip("UK", Season.SPRING, TripPurpose.BUSINESS, 2, "NORMAL");
         PackableItem item = session.addCustomItem("Scarf", "Clothing", 0.2, 0.5, 0,
                 EnumSet.noneOf(ItemTag.class), "carryon-1");
 
@@ -136,7 +194,7 @@ class PackWiseTest {
 
     @Test
     void luggageRecommenderSuggestsWaterproofBagAndPurposeFeatureForOutdoorTrips() {
-        session.createTrip("AU", Season.SUMMER, TripPurpose.OUTDOOR, 4, "STANDARD");
+        session.createTrip("AU", Season.SUMMER, TripPurpose.OUTDOOR, 4, "NORMAL");
 
         List<String> features = app.luggageRecommender.getRecommendedFeatures();
         assertTrue(features.stream().anyMatch(f -> f.contains("Waterproof")));
@@ -145,7 +203,7 @@ class PackWiseTest {
 
     @Test
     void luggageRecommenderSizesBagToPackingList() {
-        session.createTrip("UK", Season.SUMMER, TripPurpose.LEISURE, 1, "STANDARD");
+        session.createTrip("UK", Season.SUMMER, TripPurpose.TOURISM, 1, "NORMAL");
         session.addCustomItem("Huge Duffel Contents", "Custom", 5.0, 40.0, 0,
                 EnumSet.noneOf(ItemTag.class), "UNPACKED");
 
@@ -154,11 +212,11 @@ class PackWiseTest {
 
     @Test
     void tipsGeneratorAddsFragileAndCustomsTips() {
-        session.createTrip("JP", Season.WINTER, TripPurpose.BUSINESS, 3, "STANDARD");
+        session.createTrip("JP", Season.WINTER, TripPurpose.BUSINESS, 3, "PREMIUM");
         session.addCustomItem("Glass Vase", "Gift", 1.0, 2.0, 0, EnumSet.of(ItemTag.FRAGILE), "checked-1");
 
         List<String> tips = app.tipsGenerator.getTips();
         assertTrue(tips.stream().anyMatch(t -> t.contains("fragile")));
-        assertTrue(tips.stream().anyMatch(t -> t.startsWith("Customs note (Japan)")));
+        assertTrue(tips.stream().anyMatch(t -> t.startsWith("No meat products allowed without declaration (Japan)")));
     }
 }

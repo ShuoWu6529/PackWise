@@ -83,7 +83,7 @@ public class Main {
             System.err.println("PackWise: could not reopen the saved trip (" + e.getMessage() + "). Starting a new one.");
         }
         // First run (or unreadable save): open a ready-made example trip
-        session.createTrip("JP", Season.WINTER, TripPurpose.BUSINESS, 5, "STANDARD");
+        session.createTrip("JP", Season.WINTER, TripPurpose.BUSINESS, 5, "NORMAL");
     }
 
     private static Path dataFile() {

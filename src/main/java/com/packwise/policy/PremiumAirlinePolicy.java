@@ -3,15 +3,15 @@ package com.packwise.policy;
 import com.packwise.model.Dimensions;
 
 /**
- * Premium / business-class carrier tier: generous cabin weight and 2 checked bags (32 kg each).
+ * Premium carrier tier: 1 personal item + 1 carry-on (14 kg) + 1 checked bag (23 kg).
  */
 public class PremiumAirlinePolicy extends AirlinePolicy {
     private static final BaggageAllowance PERSONAL_ITEM =
-            new BaggageAllowance("personal item", 1, 10.0, new Dimensions(45, 35, 20));
+            new BaggageAllowance("Personal Items", 1, 10.0, new Dimensions(45, 35, 20));
     private static final BaggageAllowance CARRY_ON =
-            new BaggageAllowance("carry-on bag", 1, 14.0, new Dimensions(56, 40, 25));
+            new BaggageAllowance("Carry-Ons", 1, 14.0, new Dimensions(56, 40, 25));
     private static final BaggageAllowance CHECKED_BAG =
-            new BaggageAllowance("checked bag", 2, 32.0, new Dimensions(80, 52, 32));
+            new BaggageAllowance("Checked Bags", 1, 23.0, new Dimensions(80, 52, 32));
 
     @Override
     public String getTierCode() {
@@ -25,7 +25,7 @@ public class PremiumAirlinePolicy extends AirlinePolicy {
 
     @Override
     public String getDescription() {
-        return "1 Personal Item + 1 Carry-On (max 14 kg) + 2 Checked Bags (max 32 kg each) included.";
+        return "Includes 1 Personal Item + 1 Carry-On (max 14 kg) + 1 Checked Bag (max 23 kg).";
     }
 
     @Override

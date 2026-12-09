@@ -1,10 +1,13 @@
 package com.packwise.model;
 
 import com.packwise.policy.AirlinePolicy;
+import com.packwise.policy.BaggageAllowance;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -100,6 +103,29 @@ public class Trip {
         }
     }
 
+    /** Adds the next preset bag of a category (personal-2, carryon-3, ...) and returns it. */
+    public Luggage addNewLuggage(String category) {
+        int number = 1;
+        while (findLuggageById(LuggageFactory.idFor(category, number)).isPresent()) {
+            number++;
+        }
+        Luggage bag = LuggageFactory.create(category, number);
+        addLuggage(bag);
+        return bag;
+    }
+
+    /** Removes a bag; anything packed in it goes back to the "To pack" list. */
+    public Optional<Luggage> removeLuggage(String luggageId) {
+        Optional<Luggage> found = findLuggageById(luggageId);
+        found.ifPresent(bag -> {
+            luggageContainers.remove(bag);
+            for (PackableItem item : bag.getItems()) {
+                unpackedItems.add(item);
+            }
+        });
+        return found;
+    }
+
     public Optional<Luggage> findLuggageById(String luggageId) {
         return luggageContainers.stream().filter(l -> l.getId().equals(luggageId)).findFirst();
     }
@@ -154,6 +180,21 @@ public class Trip {
             all.addAll(bag.getItems());
         }
         return all;
+    }
+
+    /** How many bags the trip has per airline allowance, empty bags included, in bag order. */
+    public Map<BaggageAllowance, Integer> countBagsPerAllowance() {
+        Map<BaggageAllowance, Integer> counts = new LinkedHashMap<>();
+        for (Luggage bag : luggageContainers) {
+            counts.merge(bag.getAllowance(airlinePolicy), 1, Integer::sum);
+        }
+        return counts;
+    }
+
+    /** True when the trip has more bags of any kind than the airline tier normally includes. */
+    public boolean exceedsBaggageAllowance() {
+        return countBagsPerAllowance().entrySet().stream()
+                .anyMatch(entry -> entry.getValue() > entry.getKey().getMaxCount());
     }
 
     /** True when any item, packed or not, carries the given tag. */

@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Saved form of one bag: which preset bag it is and the items packed in it.
+ * Saved form of one bag: which preset bag it is (category + id such as "carryon-2") and the items packed in it.
  */
 public record LuggageSnapshot(String id, String category, List<ItemSnapshot> items) {
 
@@ -21,7 +21,7 @@ public record LuggageSnapshot(String id, String category, List<ItemSnapshot> ite
     }
 
     public Luggage toLuggage() {
-        Luggage bag = LuggageFactory.createDefault(category, id);
+        Luggage bag = LuggageFactory.restore(category, id);
         if (items != null) {
             for (ItemSnapshot item : items) {
                 bag.addItem(item.toItem());

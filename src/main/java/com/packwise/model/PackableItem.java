@@ -10,6 +10,9 @@ import java.util.UUID;
  * Supports manual customization of weight and volume by the user.
  */
 public class PackableItem {
+    /** Item type reported by plain items; subclasses report their own. */
+    public static final String TYPE = "GENERAL";
+
     private final String id;
     private String name;
     private String category;
@@ -19,9 +22,10 @@ public class PackableItem {
     private final Set<ItemTag> tags;
 
     public PackableItem(String name, String category, double weightKg, double volumeL, int liquidMl, Set<ItemTag> tags) {
-        this(UUID.randomUUID().toString().substring(0, 8), name, category, weightKg, volumeL, liquidMl, tags);
+        this(null, name, category, weightKg, volumeL, liquidMl, tags);
     }
 
+    /** Creates an item with a known id (e.g. when reloading a saved trip); a blank id gets a new random one. */
     public PackableItem(String id, String name, String category, double weightKg, double volumeL, int liquidMl, Set<ItemTag> tags) {
         if (name == null || name.isBlank()) {
             throw new IllegalArgumentException("Item name cannot be blank.");
@@ -29,7 +33,7 @@ public class PackableItem {
         if (weightKg < 0 || volumeL < 0 || liquidMl < 0) {
             throw new IllegalArgumentException("Weight, volume, and liquid amount cannot be negative.");
         }
-        this.id = id;
+        this.id = (id == null || id.isBlank()) ? UUID.randomUUID().toString().substring(0, 8) : id;
         this.name = name.trim();
         this.category = (category == null || category.isBlank()) ? "Custom" : category.trim();
         this.weightKg = round2(weightKg);
@@ -57,6 +61,21 @@ public class PackableItem {
 
     public String getCategory() {
         return category;
+    }
+
+    /** GENERAL, LIQUID or BATTERY; tells the GUI which extra fields the item has. */
+    public String getItemType() {
+        return TYPE;
+    }
+
+    /** Battery capacity in mAh. Items without a battery have none, so 0. */
+    public int getBatteryMah() {
+        return 0;
+    }
+
+    /** Only items with a battery can change their capacity; BatteryItem overrides this. */
+    public void setBatteryMah(int batteryMah) {
+        throw new IllegalArgumentException("\"" + name + "\" has no battery to resize.");
     }
 
     public double getWeightKg() {
@@ -101,6 +120,13 @@ public class PackableItem {
 
     public boolean hasTag(ItemTag tag) {
         return tags.contains(tag);
+    }
+
+    /** Copy of the tags with one required tag added; used by item subclasses. */
+    protected static Set<ItemTag> withTag(Set<ItemTag> tags, ItemTag required) {
+        Set<ItemTag> copy = (tags == null || tags.isEmpty()) ? EnumSet.noneOf(ItemTag.class) : EnumSet.copyOf(tags);
+        copy.add(required);
+        return copy;
     }
 
     private static double round2(double value) {

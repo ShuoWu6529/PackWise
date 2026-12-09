@@ -13,6 +13,7 @@ import com.packwise.persistence.TripSnapshot;
 import com.packwise.web.ApiController;
 import com.packwise.web.Main;
 import com.packwise.web.dto.AddItemRequest;
+import com.packwise.web.dto.AddLuggageRequest;
 import com.packwise.web.dto.CreateTripRequest;
 import com.packwise.web.dto.MoveItemRequest;
 import com.packwise.web.dto.StateResponse;
@@ -59,11 +60,16 @@ class PersistenceTest {
     @Test
     void tripSurvivesAnApplicationRestart() {
         ApiController firstRun = Main.buildApplication(dataFile);
-        firstRun.createTrip(new CreateTripRequest("UK", "FALL", "LEISURE", 4, "PREMIUM"));
-        StateResponse state = firstRun.addItem(new AddItemRequest("Cologne 150ml", "Toiletries", 0.3, 0.3, 150,
-                List.of("LIQUID"), "UNPACKED"));
+        firstRun.createTrip(new CreateTripRequest("UK", "FALL", "TOURISM", 4, "PREMIUM"));
+        StateResponse state = firstRun.addItem(new AddItemRequest("LIQUID", "Cologne 150ml", "Toiletries", 0.3, 0.3,
+                150, 0, List.of(), "UNPACKED"));
         String cologneId = findItemId(state, "Cologne 150ml");
         firstRun.moveItem(cologneId, new MoveItemRequest("carryon-1"));
+        state = firstRun.addItem(new AddItemRequest("BATTERY", "Power Bank", "Battery", 0.4, 0.5,
+                0, 20000, List.of(), "UNPACKED"));
+        String bankId = findItemId(state, "Power Bank");
+        firstRun.addLuggage(new AddLuggageRequest("CARRY_ON"));
+        firstRun.moveItem(bankId, new MoveItemRequest("carryon-2"));
 
         // "Restart": build a brand-new application on the same data file
         StateResponse reopened = Main.buildApplication(dataFile).getState();
@@ -75,12 +81,21 @@ class PersistenceTest {
                 .anyMatch(i -> i.getId().equals(cologneId)), "Cologne must still be in the carry-on.");
         assertTrue(reopened.findings().stream().anyMatch(f -> f.getCategory().contains("Liquids")),
                 "Checks must be recalculated for the reopened trip.");
+
+        // The extra carry-on and the battery (type and capacity) come back too
+        assertTrue(reopened.trip().aboveAllowedAmount());
+        PackableItem bank = reopened.trip().luggageContainers().stream()
+                .filter(b -> b.id().equals("carryon-2")).findFirst().orElseThrow()
+                .items().get(0);
+        assertEquals(bankId, bank.getId());
+        assertEquals("BATTERY", bank.getItemType());
+        assertEquals(20000, bank.getBatteryMah());
     }
 
     @Test
     void snapshotKeepsEveryItemInItsContainer() {
         TestFixture app = new TestFixture();
-        app.session.createTrip("JP", Season.WINTER, TripPurpose.BUSINESS, 5, "STANDARD");
+        app.session.createTrip("JP", Season.WINTER, TripPurpose.BUSINESS, 5, "NORMAL");
         Trip original = app.session.getCurrentTrip();
         PackableItem first = original.getUnpackedItems().get(0);
         app.session.moveItem(first.getId(), "personal-1");
@@ -109,7 +124,7 @@ class PersistenceTest {
         JsonFileTripStore store = new JsonFileTripStore(dataFile);
         app.session.registerObserver(new TripAutoSaver(store));
 
-        app.session.createTrip("US", Season.SUMMER, TripPurpose.OUTDOOR, 3, "BUDGET");
+        app.session.createTrip("US", Season.SUMMER, TripPurpose.OUTDOOR, 3, "PREMIUM");
         assertTrue(Files.exists(dataFile));
 
         PackableItem tent = app.session.addCustomItem("Tent", "Outdoor", 2.0, 12.0, 0,
@@ -137,8 +152,10 @@ class PersistenceTest {
     }
 
     @Test
-    void unknownBagCategoryIsRejected() {
-        assertThrows(IllegalArgumentException.class, () -> LuggageFactory.createDefault("TRUNK", "trunk-1"));
+    void unknownOrMismatchedBagsAreRejected() {
+        assertThrows(IllegalArgumentException.class, () -> LuggageFactory.restore("TRUNK", "trunk-1"));
+        assertThrows(IllegalArgumentException.class, () -> LuggageFactory.restore("CARRY_ON", "checked-1"));
+        assertEquals("carryon-3", LuggageFactory.restore("carry_on", "carryon-3").getId());
     }
 
     private static String findItemId(StateResponse state, String name) {

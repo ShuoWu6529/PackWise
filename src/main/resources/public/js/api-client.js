@@ -31,6 +31,14 @@ export class ApiClient {
     return this.#request(`/api/items/${encodeURIComponent(itemId)}/move`, "POST", req);
   }
 
+  addLuggage(req) {
+    return this.#request("/api/luggage", "POST", req);
+  }
+
+  deleteLuggage(bagId) {
+    return this.#request(`/api/luggage/${encodeURIComponent(bagId)}`, "DELETE");
+  }
+
   async #request(path, method = "GET", body = null) {
     const options = { method, headers: {} };
     if (body !== null) {

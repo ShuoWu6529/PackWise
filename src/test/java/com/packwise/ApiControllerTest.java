@@ -4,6 +4,7 @@ import com.packwise.model.CapacityStatus;
 import com.packwise.model.PackableItem;
 import com.packwise.web.ApiController;
 import com.packwise.web.dto.AddItemRequest;
+import com.packwise.web.dto.AddLuggageRequest;
 import com.packwise.web.dto.CatalogResponse;
 import com.packwise.web.dto.CreateTripRequest;
 import com.packwise.web.dto.LuggageView;
@@ -30,7 +31,7 @@ class ApiControllerTest {
     @BeforeEach
     void setUp() {
         api = new TestFixture().controller;
-        api.createTrip(new CreateTripRequest("UK", "spring", "leisure", 3, "STANDARD"));
+        api.createTrip(new CreateTripRequest("UK", "spring", "tourism", 3, "NORMAL"));
     }
 
     @Test
@@ -40,18 +41,19 @@ class ApiControllerTest {
         assertEquals("Australia", state.trip().destination().getName());
         assertEquals("BUDGET", state.trip().airlinePolicy().getTierCode());
         assertFalse(state.trip().unpackedItems().isEmpty());
-        assertEquals(3, state.trip().luggageContainers().size());
+        assertEquals(1, state.trip().luggageContainers().size(), "Budget includes only a personal item.");
+        assertFalse(state.trip().aboveAllowedAmount());
     }
 
     @Test
     void configureTripRejectsUnknownSeason() {
         assertThrows(IllegalArgumentException.class,
-                () -> api.createTrip(new CreateTripRequest("UK", "MONSOON", "LEISURE", 3, "STANDARD")));
+                () -> api.createTrip(new CreateTripRequest("UK", "MONSOON", "TOURISM", 3, "NORMAL")));
     }
 
     @Test
     void addEditMoveAndRemoveItem() {
-        StateResponse state = api.addItem(new AddItemRequest("Tent", "Custom", 2.0, 15.0, 0,
+        StateResponse state = api.addItem(new AddItemRequest("GENERAL", "Tent", "Custom", 2.0, 15.0, 0, 0,
                 List.of("fragile"), "UNPACKED"));
         PackableItem tent = state.trip().unpackedItems().stream()
                 .filter(i -> i.getName().equals("Tent")).findFirst().orElseThrow();
@@ -61,12 +63,25 @@ class ApiControllerTest {
         assertEquals(1, personal.items().size());
         assertEquals(CapacityStatus.TIGHT, personal.capacityStatus());
 
-        state = api.updateItem(tent.getId(), new UpdateItemRequest(2.0, 20.0, null));
+        state = api.updateItem(tent.getId(), new UpdateItemRequest(2.0, 20.0, null, null));
         assertEquals(CapacityStatus.OVERFLOW, state.trip().luggageContainers().get(0).capacityStatus());
         assertTrue(state.findings().stream().anyMatch(f -> f.getCategory().contains("Overflow")));
 
         state = api.deleteItem(tent.getId());
         assertTrue(state.trip().luggageContainers().get(0).items().isEmpty());
+    }
+
+    @Test
+    void addAndRemoveExtraLuggage() {
+        StateResponse state = api.addLuggage(new AddLuggageRequest("CHECKED_BAG"));
+        assertEquals(3, state.trip().luggageContainers().size());
+        assertTrue(state.trip().aboveAllowedAmount(), "Normal tier includes no checked bag.");
+        assertTrue(state.findings().stream().anyMatch(f -> f.getCategory().equals("Extra Luggage Warning")));
+
+        state = api.removeLuggage("checked-1");
+        assertEquals(2, state.trip().luggageContainers().size());
+        assertFalse(state.trip().aboveAllowedAmount());
+        assertThrows(IllegalArgumentException.class, () -> api.removeLuggage("checked-1"));
     }
 
     @Test
@@ -81,7 +96,7 @@ class ApiControllerTest {
     void catalogListsAllFormOptions() {
         CatalogResponse catalog = api.getCatalog();
 
-        assertEquals(3, catalog.airlineTiers().size());
+        assertEquals(4, catalog.airlineTiers().size());
         assertEquals(4, catalog.seasons().size());
         assertFalse(catalog.destinations().isEmpty());
     }

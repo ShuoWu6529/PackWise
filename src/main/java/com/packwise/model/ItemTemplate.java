@@ -22,6 +22,7 @@ public class ItemTemplate {
     private double weightKg;
     private double volumeL;
     private int liquidMl;
+    private int batteryMah;
     private List<String> tags = new ArrayList<>();
     private List<String> seasons = new ArrayList<>();
     private List<String> purposes = new ArrayList<>();
@@ -32,13 +33,15 @@ public class ItemTemplate {
     }
 
     public ItemTemplate(String id, String name, String category, double weightKg, double volumeL, int liquidMl,
-                        List<String> tags, List<String> seasons, List<String> purposes, boolean scalesWithDays) {
+                        int batteryMah, List<String> tags, List<String> seasons, List<String> purposes,
+                        boolean scalesWithDays) {
         this.id = id;
         this.name = name;
         this.category = category;
         this.weightKg = weightKg;
         this.volumeL = volumeL;
         this.liquidMl = liquidMl;
+        this.batteryMah = batteryMah;
         this.tags = tags != null ? new ArrayList<>(tags) : new ArrayList<>();
         this.seasons = seasons != null ? new ArrayList<>(seasons) : new ArrayList<>();
         this.purposes = purposes != null ? new ArrayList<>(purposes) : new ArrayList<>();
@@ -69,6 +72,10 @@ public class ItemTemplate {
         return liquidMl;
     }
 
+    public int getBatteryMah() {
+        return batteryMah;
+    }
+
     public List<String> getTags() {
         return Collections.unmodifiableList(tags);
     }
@@ -92,7 +99,10 @@ public class ItemTemplate {
         return seasonOk && purposeOk;
     }
 
-    /** Creates a fresh PackableItem, scaling per-day items by the trip length (capped at 10 days). */
+    /**
+     * Creates a fresh item of the right type (liquid, battery or general, via PackableItemFactory),
+     * scaling per-day items by the trip length (capped at 10 days).
+     */
     public PackableItem toPackableItem(int durationDays) {
         int multiplier = scalesWithDays ? Math.min(Math.max(durationDays, 1), MAX_SCALED_DAYS) : 1;
         String displayName = scalesWithDays
@@ -104,7 +114,7 @@ public class ItemTemplate {
             parsedTags.add(ItemTag.valueOf(tag));
         }
 
-        return new PackableItem(displayName, category, weightKg * multiplier, volumeL * multiplier,
-                liquidMl, parsedTags);
+        return PackableItemFactory.create(null, displayName, category, weightKg * multiplier,
+                volumeL * multiplier, liquidMl, batteryMah, parsedTags);
     }
 }

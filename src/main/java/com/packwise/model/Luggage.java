@@ -127,6 +127,18 @@ public abstract class Luggage {
         return CapacityStatus.SAFE;
     }
 
+    /** " #2", " #3", ... for the second and later bag of a kind; nothing for the first. */
+    protected static String numberSuffix(int number) {
+        return number > 1 ? " #" + number : "";
+    }
+
+    protected static int requirePositive(int number) {
+        if (number < 1) {
+            throw new IllegalArgumentException("Bag number must be 1 or more.");
+        }
+        return number;
+    }
+
     private static double round2(double value) {
         return Math.round(value * 100.0) / 100.0;
     }

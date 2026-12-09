@@ -8,13 +8,16 @@ import com.packwise.policy.BaggageAllowance;
  */
 public class PersonalItem extends Luggage {
     public static final String CATEGORY = "PERSONAL_ITEM";
+    public static final String ID_PREFIX = "personal";
 
     public PersonalItem(String id, String name, Dimensions dimensions, double maxCapacityL, double emptyWeightKg) {
         super(id, name, dimensions, maxCapacityL, emptyWeightKg);
     }
 
-    public static PersonalItem createDefault(String id) {
-        return new PersonalItem(id, "Personal Backpack (16L)", new Dimensions(40, 30, 15), 16.0, 0.7);
+    /** The preset bag number n of this kind, e.g. id "personal-2", name "Personal Backpack #2 (16L)". */
+    public static PersonalItem createDefault(int number) {
+        return new PersonalItem(ID_PREFIX + "-" + requirePositive(number),
+                "Personal Backpack" + numberSuffix(number) + " (16L)", new Dimensions(40, 30, 15), 16.0, 0.7);
     }
 
     @Override

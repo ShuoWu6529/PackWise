@@ -16,7 +16,7 @@ public final class PackingStrategyFactory {
         }
         return switch (purpose) {
             case BUSINESS -> new BusinessPackingStrategy();
-            case LEISURE -> new LeisurePackingStrategy();
+            case TOURISM -> new TourismPackingStrategy();
             case OUTDOOR -> new OutdoorPackingStrategy();
         };
     }

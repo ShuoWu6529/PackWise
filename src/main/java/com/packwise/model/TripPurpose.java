@@ -8,7 +8,7 @@ import java.util.Optional;
  */
 public enum TripPurpose {
     BUSINESS("4-Wheel Spinner & Wrinkle-Free Divider", false),
-    LEISURE(null, false),
+    TOURISM(null, false),
     OUTDOOR("Ergonomic Backpack Straps / Compression Straps", true);
 
     private final String luggageFeature;

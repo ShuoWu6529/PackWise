@@ -3,12 +3,6 @@
  * labels, icons, HTML escaping and the bag illustration.
  */
 export class UiFormat {
-  static BAG_SHORT_LABELS = {
-    PERSONAL_ITEM: "Backpack",
-    CARRY_ON: "Carry-on",
-    CHECKED_BAG: "Checked"
-  };
-
   static TAG_LABELS = {
     LIQUID: "Liquid",
     LITHIUM_BATTERY: "Li-ion",
@@ -34,6 +28,23 @@ export class UiFormat {
     edit: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`,
     remove: `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>`
   };
+
+  /** "1 Personal + 1 Carry-On + 2 Checked" for an airline tier. */
+  static allowanceSummary(policy) {
+    const parts = [];
+    const add = (allowance, label) => {
+      if (allowance && allowance.maxCount > 0) parts.push(`${allowance.maxCount} ${label}`);
+    };
+    add(policy.personalItemAllowance, "Personal");
+    add(policy.carryOnAllowance, "Carry-On");
+    add(policy.checkedBagAllowance, "Checked");
+    return parts.join(" + ");
+  }
+
+  /** Bag name without its size label, e.g. "Carry-On Spinner #2". */
+  static shortBagName(bag) {
+    return bag.name.replace(/\s*\(\d+L\)/, "");
+  }
 
   static titleCase(str) {
     return String(str).toLowerCase().replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());

@@ -21,10 +21,17 @@ export class PackWiseGUI {
   #durationInput;
   #airlineSelect;
   #addItemForm;
+  #itemTypeSelect;
   #itemNameInput;
   #itemWeightInput;
   #itemVolumeInput;
   #itemLiquidMlInput;
+  #liquidField;
+  #itemBatteryMahInput;
+  #batteryField;
+  #itemFragileInput;
+  #addBagButtons;
+  #overAllowanceBanner;
   #airlineBanner;
   #checksSummary;
   #totalsBadge;
@@ -56,10 +63,17 @@ export class PackWiseGUI {
     this.#durationInput = document.getElementById("durationInput");
     this.#airlineSelect = document.getElementById("airlineSelect");
     this.#addItemForm = document.getElementById("addItemForm");
+    this.#itemTypeSelect = document.getElementById("itemTypeSelect");
     this.#itemNameInput = document.getElementById("itemName");
     this.#itemWeightInput = document.getElementById("itemWeight");
     this.#itemVolumeInput = document.getElementById("itemVolume");
     this.#itemLiquidMlInput = document.getElementById("itemLiquidMl");
+    this.#liquidField = document.getElementById("liquidField");
+    this.#itemBatteryMahInput = document.getElementById("itemBatteryMah");
+    this.#batteryField = document.getElementById("batteryField");
+    this.#itemFragileInput = document.getElementById("itemFragile");
+    this.#addBagButtons = document.querySelectorAll("[data-add-bag]");
+    this.#overAllowanceBanner = document.getElementById("overAllowanceBanner");
     this.#airlineBanner = document.getElementById("airlineBanner");
     this.#checksSummary = document.getElementById("checksSummary");
     this.#totalsBadge = document.getElementById("totalsBadge");
@@ -99,22 +113,24 @@ export class PackWiseGUI {
     }));
   }
 
-  /** UC-02 Add Item */
-  addItem(name, weightKg, volumeL, liquidMl, tags) {
+  /** UC-02 Add Item (itemType: GENERAL, LIQUID, BATTERY or FOOD) */
+  addItem(itemType, name, weightKg, volumeL, liquidMl, batteryMah, tags) {
     return this.#applyServerState(this.#api.addItem({
+      itemType,
       name,
-      category: "Custom",
+      category: itemType === "GENERAL" ? "Custom" : UiFormat.titleCase(itemType),
       weightKg,
       volumeL,
       liquidMl,
+      batteryMah,
       tags,
       targetBagId: PackWiseGUI.UNPACKED_ID
     }));
   }
 
-  /** UC-03 Edit Item Size */
-  editItemSize(itemId, weightKg, volumeL, liquidMl) {
-    return this.#applyServerState(this.#api.updateItem(itemId, { weightKg, volumeL, liquidMl }));
+  /** UC-03 Edit Item Size (liquidMl / batteryMah: null keeps the current value) */
+  editItemSize(itemId, weightKg, volumeL, liquidMl, batteryMah) {
+    return this.#applyServerState(this.#api.updateItem(itemId, { weightKg, volumeL, liquidMl, batteryMah }));
   }
 
   /** UC-04 Remove Item */
@@ -132,6 +148,16 @@ export class PackWiseGUI {
     return this.#applyServerState(this.#api.getState());
   }
 
+  /** UC-07 Add Extra Luggage (category: PERSONAL_ITEM, CARRY_ON or CHECKED_BAG) */
+  addExtraLuggage(category) {
+    return this.#applyServerState(this.#api.addLuggage({ category }));
+  }
+
+  /** UC-08 Remove Luggage (its items go back to "To pack") */
+  removeLuggage(bagId) {
+    return this.#applyServerState(this.#api.deleteLuggage(bagId));
+  }
+
   // ======================= Setup =======================
 
   async #loadCatalog() {
@@ -139,7 +165,10 @@ export class PackWiseGUI {
     this.#populateSelect(this.#destinationSelect, catalog.destinations.map(d => ({ value: d.code, label: d.name })));
     this.#populateSelect(this.#seasonSelect, catalog.seasons.map(s => ({ value: s, label: UiFormat.titleCase(s) })));
     this.#populateSelect(this.#purposeSelect, catalog.purposes.map(p => ({ value: p, label: UiFormat.titleCase(p) })));
-    this.#populateSelect(this.#airlineSelect, catalog.airlineTiers.map(a => ({ value: a.tierCode, label: a.tierName })));
+    this.#populateSelect(this.#airlineSelect, catalog.airlineTiers.map(a => ({
+      value: a.tierCode,
+      label: `${a.tierName} (${UiFormat.allowanceSummary(a)})`
+    })));
   }
 
   #populateSelect(select, options) {
@@ -168,18 +197,26 @@ export class PackWiseGUI {
       );
     });
 
+    this.#itemTypeSelect.addEventListener("change", () => this.#syncItemTypeFields());
+    this.#syncItemTypeFields();
+
     this.#addItemForm.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const tags = Array.from(this.#addItemForm.querySelectorAll('input[name="itemTag"]:checked')).map(c => c.value);
+      const itemType = this.#itemTypeSelect.value;
       const added = await this.addItem(
+        itemType,
         this.#itemNameInput.value,
         parseFloat(this.#itemWeightInput.value) || 0,
         parseFloat(this.#itemVolumeInput.value) || 0,
-        parseInt(this.#itemLiquidMlInput.value, 10) || 0,
-        tags
+        itemType === "LIQUID" ? (parseInt(this.#itemLiquidMlInput.value, 10) || 0) : 0,
+        itemType === "BATTERY" ? (parseInt(this.#itemBatteryMahInput.value, 10) || 0) : 0,
+        this.#itemFragileInput.checked ? ["FRAGILE"] : []
       );
       if (added) this.#resetAddItemForm();
     });
+
+    this.#addBagButtons.forEach(btn =>
+      btn.addEventListener("click", () => this.addExtraLuggage(btn.dataset.addBag)));
 
     this.#checksSummary.addEventListener("click", () => this.viewComplianceAndTips());
     this.#setupDropZone(this.#unpackedDropZone);
@@ -189,7 +226,23 @@ export class PackWiseGUI {
     this.#addItemForm.reset();
     this.#itemWeightInput.value = "0.5";
     this.#itemVolumeInput.value = "1.0";
-    this.#itemLiquidMlInput.value = "0";
+    this.#itemLiquidMlInput.value = "150";
+    this.#itemBatteryMahInput.value = "20000";
+    this.#syncItemTypeFields();
+  }
+
+  /** Shows only the fields that matter for the chosen item type. */
+  #syncItemTypeFields() {
+    const type = this.#itemTypeSelect.value;
+    this.#liquidField.classList.toggle("hidden", type !== "LIQUID");
+    this.#batteryField.classList.toggle("hidden", type !== "BATTERY");
+    const placeholders = {
+      GENERAL: "e.g. Winter Coat, Sneakers",
+      LIQUID: "e.g. Cologne 150ml, Shampoo",
+      BATTERY: "e.g. Power Bank, Spare Battery",
+      FOOD: "e.g. Beef Jerky, Fresh Fruit"
+    };
+    this.#itemNameInput.placeholder = placeholders[type] || "Item name";
   }
 
   /**
@@ -222,7 +275,7 @@ export class PackWiseGUI {
       ...this.#state.trip.luggageContainers.map(b => ({
         id: b.id,
         category: b.category,
-        label: UiFormat.BAG_SHORT_LABELS[b.category] || UiFormat.escapeHtml(b.name)
+        label: UiFormat.escapeHtml(UiFormat.shortBagName(b))
       }))
     ];
 
@@ -261,9 +314,16 @@ export class PackWiseGUI {
     if (volumeText === null) return;
 
     let liquidMl = item.liquidMl;
-    if (item.liquidMl > 0 || (item.tags && item.tags.includes("LIQUID"))) {
+    if (item.itemType === "LIQUID" || item.liquidMl > 0) {
       const liquidText = prompt(`Edit liquid volume (ml) for "${item.name}":`, item.liquidMl);
       if (liquidText !== null) liquidMl = parseInt(liquidText, 10) || 0;
+    }
+
+    let batteryMah = null;
+    if (item.itemType === "BATTERY" || item.batteryMah > 0) {
+      batteryMah = item.batteryMah;
+      const mahText = prompt(`Edit battery capacity (mAh) for "${item.name}" (max 27,000 mAh):`, item.batteryMah || 20000);
+      if (mahText !== null) batteryMah = parseInt(mahText, 10) || 0;
     }
 
     const weightKg = parseFloat(weightText);
@@ -272,7 +332,7 @@ export class PackWiseGUI {
       this.#showToast("Please enter numbers for weight and volume.");
       return;
     }
-    this.editItemSize(item.id, weightKg, volumeL, liquidMl);
+    this.editItemSize(item.id, weightKg, volumeL, liquidMl, batteryMah);
   }
 
   // ======================= Drag & drop =======================
@@ -396,6 +456,11 @@ export class PackWiseGUI {
         <div class="fact-policy"><dt>${esc(policy.tierName)}</dt><dd>${esc(policy.description)}</dd></div>
       </dl>
     `;
+
+    this.#overAllowanceBanner.classList.toggle("hidden", !trip.aboveAllowedAmount);
+    this.#overAllowanceBanner.textContent = trip.aboveAllowedAmount
+      ? `Warning: You are carrying above the normally allowed amount for ${policy.tierName} (${UiFormat.allowanceSummary(policy)}). Extra baggage fees may apply.`
+      : "";
   }
 
   #renderUnpacked(trip) {
@@ -449,6 +514,7 @@ export class PackWiseGUI {
             <p class="column-meta">${esc(bag.dimensions)} · ${bag.cabinBag ? "Cabin bag" : "Checked hold"}</p>
           </div>
           ${bagIssues}
+          <button type="button" class="icon-btn remove-bag-btn" title="Remove this bag (packed items return to To pack)" aria-label="Remove ${esc(bag.name)}">${UiFormat.ICONS.remove}</button>
         </div>
         ${overflowBadge}
         <div class="meters">
@@ -460,6 +526,7 @@ export class PackWiseGUI {
       <div class="luggage-cavity item-list"></div>
     `;
 
+    unit.querySelector(".remove-bag-btn").addEventListener("click", () => this.removeLuggage(bag.id));
     const cavity = unit.querySelector(".luggage-cavity");
     if (bag.items.length === 0) {
       cavity.innerHTML = `<div class="empty-drop">${UiFormat.ICONS.drop}<span>Drag items here</span></div>`;
@@ -501,6 +568,7 @@ export class PackWiseGUI {
     card.addEventListener("dragend", () => this.#endDrag());
 
     const liquidText = item.liquidMl > 0 ? ` · ${item.liquidMl} ml` : "";
+    const batteryText = item.batteryMah > 0 ? ` · ${item.batteryMah.toLocaleString()} mAh` : "";
     const tagsHtml = (item.tags || [])
       .map(t => `<span class="tag ${t}">${esc(UiFormat.tagLabel(t))}</span>`).join("");
 
@@ -517,7 +585,7 @@ export class PackWiseGUI {
       <div class="item-main">
         <span class="item-name" title="${esc(item.name)}">${esc(item.name)}</span>
         <div class="item-sub">
-          <span class="item-specs">${item.weightKg.toFixed(2)} kg · ${item.volumeL.toFixed(1)} L${liquidText}</span>
+          <span class="item-specs">${item.weightKg.toFixed(2)} kg · ${item.volumeL.toFixed(1)} L${liquidText}${batteryText}</span>
           ${tagsHtml}
         </div>
       </div>

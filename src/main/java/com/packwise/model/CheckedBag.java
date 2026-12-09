@@ -8,13 +8,16 @@ import com.packwise.policy.BaggageAllowance;
  */
 public class CheckedBag extends Luggage {
     public static final String CATEGORY = "CHECKED_BAG";
+    public static final String ID_PREFIX = "checked";
 
     public CheckedBag(String id, String name, Dimensions dimensions, double maxCapacityL, double emptyWeightKg) {
         super(id, name, dimensions, maxCapacityL, emptyWeightKg);
     }
 
-    public static CheckedBag createDefault(String id) {
-        return new CheckedBag(id, "Checked Suitcase (72L)", new Dimensions(75, 48, 30), 72.0, 4.2);
+    /** The preset bag number n of this kind, e.g. id "checked-2", name "Checked Suitcase #2 (72L)". */
+    public static CheckedBag createDefault(int number) {
+        return new CheckedBag(ID_PREFIX + "-" + requirePositive(number),
+                "Checked Suitcase" + numberSuffix(number) + " (72L)", new Dimensions(75, 48, 30), 72.0, 4.2);
     }
 
     @Override

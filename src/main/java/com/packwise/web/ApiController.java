@@ -2,6 +2,7 @@ package com.packwise.web;
 
 import com.packwise.service.TripSession;
 import com.packwise.web.dto.AddItemRequest;
+import com.packwise.web.dto.AddLuggageRequest;
 import com.packwise.web.dto.CatalogResponse;
 import com.packwise.web.dto.CreateTripRequest;
 import com.packwise.web.dto.ErrorResponse;
@@ -34,6 +35,8 @@ public class ApiController {
         app.delete("/api/items/{id}", ctx -> ctx.json(deleteItem(ctx.pathParam("id"))));
         app.post("/api/items/{id}/move", ctx ->
                 ctx.json(moveItem(ctx.pathParam("id"), ctx.bodyAsClass(MoveItemRequest.class))));
+        app.post("/api/luggage", ctx -> ctx.json(addLuggage(ctx.bodyAsClass(AddLuggageRequest.class))));
+        app.delete("/api/luggage/{id}", ctx -> ctx.json(removeLuggage(ctx.pathParam("id"))));
 
         app.exception(IllegalArgumentException.class, (e, ctx) ->
                 ctx.status(400).json(new ErrorResponse(e.getMessage())));
@@ -56,13 +59,13 @@ public class ApiController {
     }
 
     public StateResponse addItem(AddItemRequest req) {
-        session.addCustomItem(req.name(), req.category(), req.weightKg(), req.volumeL(),
-                req.liquidMl(), req.toItemTags(), req.targetBagId());
+        session.addCustomItem(req.itemType(), req.name(), req.category(), req.weightKg(), req.volumeL(),
+                req.liquidMl(), req.batteryMah(), req.toItemTags(), req.targetBagId());
         return presenter.presentState();
     }
 
     public StateResponse updateItem(String itemId, UpdateItemRequest req) {
-        session.updateItemSizing(itemId, req.weightKg(), req.volumeL(), req.liquidMl());
+        session.updateItemSizing(itemId, req.weightKg(), req.volumeL(), req.liquidMl(), req.batteryMah());
         return presenter.presentState();
     }
 
@@ -73,6 +76,16 @@ public class ApiController {
 
     public StateResponse moveItem(String itemId, MoveItemRequest req) {
         session.moveItem(itemId, req.targetContainerId());
+        return presenter.presentState();
+    }
+
+    public StateResponse addLuggage(AddLuggageRequest req) {
+        session.addExtraLuggage(req.category());
+        return presenter.presentState();
+    }
+
+    public StateResponse removeLuggage(String luggageId) {
+        session.removeLuggage(luggageId);
         return presenter.presentState();
     }
 }

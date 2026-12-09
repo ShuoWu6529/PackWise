@@ -4,12 +4,12 @@ import com.packwise.model.Luggage;
 import com.packwise.model.Trip;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Validates luggage counts, external dimensions and total packed weights against the trip's AirlinePolicy.
+ * Validates luggage counts (always on, even when extra bags are empty), external dimensions
+ * and total packed weights against the trip's AirlinePolicy.
  * Each bag supplies its own BaggageAllowance (polymorphism), so a new kind of luggage needs no change here.
  */
 public class AirlineLimitRule implements ComplianceRule {
@@ -18,20 +18,13 @@ public class AirlineLimitRule implements ComplianceRule {
     public List<ComplianceFinding> evaluate(Trip trip) {
         List<ComplianceFinding> findings = new ArrayList<>();
         AirlinePolicy policy = trip.getAirlinePolicy();
-        Map<BaggageAllowance, Integer> packedBagsPerAllowance = new LinkedHashMap<>();
 
         for (Luggage bag : trip.getLuggageContainers()) {
-            if (bag.isEmpty()) {
-                continue;
+            if (!bag.isEmpty()) {
+                checkBagLimits(bag, bag.getAllowance(policy), policy, findings);
             }
-            BaggageAllowance allowance = bag.getAllowance(policy);
-            checkBagLimits(bag, allowance, policy, findings);
-            packedBagsPerAllowance.merge(allowance, 1, Integer::sum);
         }
-
-        for (Map.Entry<BaggageAllowance, Integer> entry : packedBagsPerAllowance.entrySet()) {
-            checkBagCount(entry.getKey(), entry.getValue(), policy, findings);
-        }
+        checkBagCounts(trip, policy, findings);
         return findings;
     }
 
@@ -59,18 +52,25 @@ public class AirlineLimitRule implements ComplianceRule {
         }
     }
 
-    private void checkBagCount(BaggageAllowance allowance, int packedCount, AirlinePolicy policy,
-                               List<ComplianceFinding> findings) {
-        if (packedCount <= allowance.getMaxCount()) {
+    /** One combined warning listing every kind of bag the traveler has more of than the tier includes. */
+    private void checkBagCounts(Trip trip, AirlinePolicy policy, List<ComplianceFinding> findings) {
+        List<String> overages = new ArrayList<>();
+        for (Map.Entry<BaggageAllowance, Integer> entry : trip.countBagsPerAllowance().entrySet()) {
+            BaggageAllowance allowance = entry.getKey();
+            if (entry.getValue() > allowance.getMaxCount()) {
+                overages.add(allowance.getBagType() + ": " + entry.getValue() + "/" + allowance.getMaxCount());
+            }
+        }
+        if (overages.isEmpty()) {
             return;
         }
         findings.add(new ComplianceFinding(
                 ComplianceSeverity.WARNING,
-                "Airline Allowance",
+                "Extra Luggage Warning",
                 null,
                 null,
-                policy.getTierName() + " includes " + allowance.getMaxCount() + " " + allowance.getBagType()
-                        + "(s); packing " + packedCount + " may incur extra baggage fees."
+                "You are carrying above the normally allowed amount for " + policy.getTierName()
+                        + " (" + String.join(", ", overages) + "). Extra baggage fees may apply."
         ));
     }
 }

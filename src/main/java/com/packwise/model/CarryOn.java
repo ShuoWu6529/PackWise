@@ -8,13 +8,16 @@ import com.packwise.policy.BaggageAllowance;
  */
 public class CarryOn extends Luggage {
     public static final String CATEGORY = "CARRY_ON";
+    public static final String ID_PREFIX = "carryon";
 
     public CarryOn(String id, String name, Dimensions dimensions, double maxCapacityL, double emptyWeightKg) {
         super(id, name, dimensions, maxCapacityL, emptyWeightKg);
     }
 
-    public static CarryOn createDefault(String id) {
-        return new CarryOn(id, "Carry-On Spinner (38L)", new Dimensions(55, 38, 23), 38.0, 2.8);
+    /** The preset bag number n of this kind, e.g. id "carryon-2", name "Carry-On Spinner #2 (38L)". */
+    public static CarryOn createDefault(int number) {
+        return new CarryOn(ID_PREFIX + "-" + requirePositive(number),
+                "Carry-On Spinner" + numberSuffix(number) + " (38L)", new Dimensions(55, 38, 23), 38.0, 2.8);
     }
 
     @Override

@@ -1,6 +1,6 @@
 # PackWise — Object-Oriented Travel Packing & Compliance Assistant
 
-PackWise is a self-contained, locally run Object-Oriented Java application with a lightweight HTML/CSS/JS GUI. It generates context-aware starter packing lists, lets users pack items into separate luggage containers (`PersonalItem`, `CarryOn`, `CheckedBag`) with live **"Risk of Overflow!"** warnings, and validates bags against airline tier policies (`Budget`, `Standard`, `Premium`), aviation security rules, and destination customs bans.
+PackWise is a self-contained, locally run Object-Oriented Java application with a lightweight HTML/CSS/JS GUI. It generates context-aware starter packing lists, lets users pack items into separate luggage containers (`PersonalItem`, `CarryOn`, `CheckedBag`) with live **"Risk of Overflow!"** warnings, and validates bags against airline tier policies (`Budget`, `Normal`, `Premium`, `Transpacific`), aviation security rules, and destination customs bans.
 
 ---
 
@@ -47,8 +47,8 @@ PackWise saves your trip automatically after every change and reopens it the nex
 
 ```text
 src/main/java/com/packwise/
-├── model/      # Trip, Destination, Dimensions, PackableItem, ItemTemplate, CapacityStatus, abstract Luggage (PersonalItem, CarryOn, CheckedBag)
-├── policy/     # Abstract AirlinePolicy (Budget, Standard, Premium) + BaggageAllowance, AirlinePolicyFactory, ComplianceRule (AirlineLimitRule, SecurityRule, CustomsProhibitionRule)
+├── model/      # Trip, Destination, Dimensions, PackableItem (LiquidItem, BatteryItem), ItemTemplate, CapacityStatus, abstract Luggage (PersonalItem, CarryOn, CheckedBag)
+├── policy/     # Abstract AirlinePolicy (Budget, Normal, Premium, Transpacific) + BaggageAllowance, AirlinePolicyFactory, ComplianceRule (AirlineLimitRule, SecurityRule, CustomsProhibitionRule)
 ├── persistence/# TripStore + JsonFileTripStore, TripSnapshot (+ LuggageSnapshot, ItemSnapshot), TripAutoSaver
 ├── service/    # TripSession, TripObserver (CapacityObserver, ComplianceObserver, LuggageRecommender, TravelTipsGenerator), FindingProvider / LuggageAdviceProvider / TipProvider, CatalogRepository/DataRepository, PackingStrategy + PackingStrategyFactory
 └── web/        # Main (composition root), ApiController, ResponsePresenter, dto/ request & response records
@@ -57,10 +57,10 @@ src/main/resources/public/js/
 ```
 
 * **GUI as an object:** the webpage is one `PackWiseGUI` object (`js/packwise-gui.js`). Its private fields are the page components; each public method is one use case (`configureTrip`, `addItem`, `editItemSize`, `removeItem`, `moveItem`, `viewComplianceAndTips`). It talks to the server only through an `ApiClient` object.
-* **Inheritance & Polymorphism:** `Luggage` hierarchy (`PersonalItem`, `CarryOn`, `CheckedBag`); each bag picks its own `BaggageAllowance` from the `AirlinePolicy` hierarchy (`BudgetAirlinePolicy`, `StandardAirlinePolicy`, `PremiumAirlinePolicy`), so no class switches on bag type.
+* **Inheritance & Polymorphism:** `Luggage` hierarchy (`PersonalItem`, `CarryOn`, `CheckedBag`); each bag picks its own `BaggageAllowance` from the `AirlinePolicy` hierarchy (`BudgetAirlinePolicy`, `StandardAirlinePolicy`, `PremiumAirlinePolicy`, `TranspacificAirlinePolicy`), so no class switches on bag type.
 * **Composition & Aggregation:** `Trip` is composed of its `Luggage`; `Luggage` is composed of `Dimensions` and aggregates the `PackableItem`s packed in it.
-* **Strategy + Template Method:** `PackingStrategy` implementations (`BusinessPackingStrategy`, `LeisurePackingStrategy`, `OutdoorPackingStrategy`) share the `AbstractPackingStrategy` skeleton; `PackingStrategyFactory` chooses one per trip purpose.
-* **Factory (creational):** `AirlinePolicyFactory`, `PackingStrategyFactory`, and each bag's `createDefault(id)`.
+* **Strategy + Template Method:** `PackingStrategy` implementations (`BusinessPackingStrategy`, `TourismPackingStrategy`, `OutdoorPackingStrategy`) share the `AbstractPackingStrategy` skeleton; `PackingStrategyFactory` chooses one per trip purpose.
+* **Factory (creational):** `AirlinePolicyFactory`, `PackingStrategyFactory`, `PackableItemFactory`, `LuggageFactory` and each bag's `createDefault(number)`.
 * **Flyweight (structural):** `AirlinePolicyFactory` keeps a pool with one shared, immutable `AirlinePolicy` per tier and returns it to every trip instead of creating new objects.
 * **Facade (structural):** `TripSession` gives callers one simple method per action (`createTrip`, `addCustomItem`, `moveItem`, ...) and hides the catalog, factories, strategy, `Trip`, bags and observers behind it.
 * **Observer Pattern:** `TripSession` notifies every registered `TripObserver` (`CapacityObserver`, `ComplianceObserver`, `LuggageRecommender`, `TravelTipsGenerator`, `TripAutoSaver`) whenever items are added, resized, moved or removed.
