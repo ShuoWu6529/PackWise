@@ -24,12 +24,38 @@
     "scalesWithDays": false
   },
   {
+    "id": "power_adapter",
+    "name": "Universal Travel Adapter",
+    "category": "Tech",
+    "weightKg": 0.25,
+    "volumeL": 0.4,
+    "liquidMl": 0,
+    "tags": ["ESSENTIAL"],
+    "seasons": ["ALL"],
+    "purposes": ["ALL"],
+    "scalesWithDays": false
+  },
+  {
     "id": "power_bank",
     "name": "Power Bank (20,000mAh)",
     "category": "Tech",
     "weightKg": 0.45,
     "volumeL": 0.5,
     "liquidMl": 0,
+    "batteryMah": 20000,
+    "tags": ["LITHIUM_BATTERY"],
+    "seasons": ["ALL"],
+    "purposes": ["ALL"],
+    "scalesWithDays": false
+  },
+  {
+    "id": "earbuds",
+    "name": "Noise-Cancelling Earbuds",
+    "category": "Tech",
+    "weightKg": 0.15,
+    "volumeL": 0.3,
+    "liquidMl": 0,
+    "batteryMah": 500,
     "tags": ["LITHIUM_BATTERY"],
     "seasons": ["ALL"],
     "purposes": ["ALL"],
@@ -43,6 +69,42 @@
     "volumeL": 1.2,
     "liquidMl": 80,
     "tags": ["LIQUID"],
+    "seasons": ["ALL"],
+    "purposes": ["ALL"],
+    "scalesWithDays": false
+  },
+  {
+    "id": "toothbrush_kit",
+    "name": "Toothbrush & Travel Paste",
+    "category": "Toiletries",
+    "weightKg": 0.15,
+    "volumeL": 0.3,
+    "liquidMl": 50,
+    "tags": ["LIQUID"],
+    "seasons": ["ALL"],
+    "purposes": ["ALL"],
+    "scalesWithDays": false
+  },
+  {
+    "id": "sleep_kit",
+    "name": "Sleep Mask & Earplugs",
+    "category": "Essentials",
+    "weightKg": 0.1,
+    "volumeL": 0.3,
+    "liquidMl": 0,
+    "tags": [],
+    "seasons": ["ALL"],
+    "purposes": ["ALL"],
+    "scalesWithDays": false
+  },
+  {
+    "id": "medications",
+    "name": "Personal Medications",
+    "category": "Essentials",
+    "weightKg": 0.2,
+    "volumeL": 0.4,
+    "liquidMl": 0,
+    "tags": ["ESSENTIAL"],
     "seasons": ["ALL"],
     "purposes": ["ALL"],
     "scalesWithDays": false
@@ -68,7 +130,7 @@
     "liquidMl": 0,
     "tags": [],
     "seasons": ["ALL"],
-    "purposes": ["LEISURE", "OUTDOOR"],
+    "purposes": ["TOURISM", "OUTDOOR"],
     "scalesWithDays": true
   },
   {
@@ -96,11 +158,47 @@
     "scalesWithDays": false
   },
   {
+    "id": "sleepwear",
+    "name": "Sleepwear / Lounge Set",
+    "category": "Clothing",
+    "weightKg": 0.4,
+    "volumeL": 1.5,
+    "liquidMl": 0,
+    "tags": [],
+    "seasons": ["ALL"],
+    "purposes": ["ALL"],
+    "scalesWithDays": false
+  },
+  {
+    "id": "sweater_fleece",
+    "name": "Knit Sweater / Fleece",
+    "category": "Clothing",
+    "weightKg": 0.6,
+    "volumeL": 2.8,
+    "liquidMl": 0,
+    "tags": [],
+    "seasons": ["WINTER", "FALL", "SPRING"],
+    "purposes": ["ALL"],
+    "scalesWithDays": false
+  },
+  {
     "id": "blazer",
     "name": "Business Blazer",
     "category": "Clothing",
     "weightKg": 0.85,
     "volumeL": 4.5,
+    "liquidMl": 0,
+    "tags": [],
+    "seasons": ["ALL"],
+    "purposes": ["BUSINESS"],
+    "scalesWithDays": false
+  },
+  {
+    "id": "belt_tie",
+    "name": "Dress Belt & Tie",
+    "category": "Accessories",
+    "weightKg": 0.25,
+    "volumeL": 0.6,
     "liquidMl": 0,
     "tags": [],
     "seasons": ["ALL"],
@@ -114,6 +212,7 @@
     "weightKg": 1.6,
     "volumeL": 2.5,
     "liquidMl": 0,
+    "batteryMah": 15000,
     "tags": ["LITHIUM_BATTERY", "FRAGILE"],
     "seasons": ["ALL"],
     "purposes": ["BUSINESS"],
@@ -132,11 +231,47 @@
     "scalesWithDays": false
   },
   {
+    "id": "walking_shoes",
+    "name": "Comfortable Walking Sneakers",
+    "category": "Footwear",
+    "weightKg": 0.85,
+    "volumeL": 3.8,
+    "liquidMl": 0,
+    "tags": [],
+    "seasons": ["ALL"],
+    "purposes": ["TOURISM"],
+    "scalesWithDays": false
+  },
+  {
+    "id": "day_sling",
+    "name": "Foldable Sightseeing Sling Bag",
+    "category": "Accessories",
+    "weightKg": 0.3,
+    "volumeL": 1.0,
+    "liquidMl": 0,
+    "tags": [],
+    "seasons": ["ALL"],
+    "purposes": ["TOURISM"],
+    "scalesWithDays": false
+  },
+  {
     "id": "winter_coat",
     "name": "Insulated Winter Coat",
     "category": "Outerwear",
     "weightKg": 1.4,
     "volumeL": 8.0,
+    "liquidMl": 0,
+    "tags": [],
+    "seasons": ["WINTER"],
+    "purposes": ["ALL"],
+    "scalesWithDays": false
+  },
+  {
+    "id": "gloves_scarf",
+    "name": "Winter Scarf, Beanie & Gloves",
+    "category": "Accessories",
+    "weightKg": 0.35,
+    "volumeL": 1.8,
     "liquidMl": 0,
     "tags": [],
     "seasons": ["WINTER"],
@@ -176,7 +311,31 @@
     "liquidMl": 0,
     "tags": ["FRAGILE"],
     "seasons": ["SUMMER"],
-    "purposes": ["LEISURE", "OUTDOOR"],
+    "purposes": ["TOURISM", "OUTDOOR"],
+    "scalesWithDays": false
+  },
+  {
+    "id": "sunscreen",
+    "name": "Sunscreen Lotion (90ml)",
+    "category": "Toiletries",
+    "weightKg": 0.15,
+    "volumeL": 0.3,
+    "liquidMl": 90,
+    "tags": ["LIQUID"],
+    "seasons": ["SUMMER", "SPRING"],
+    "purposes": ["TOURISM", "OUTDOOR"],
+    "scalesWithDays": false
+  },
+  {
+    "id": "swimwear",
+    "name": "Swimwear & Quick-Dry Towel",
+    "category": "Clothing",
+    "weightKg": 0.45,
+    "volumeL": 1.6,
+    "liquidMl": 0,
+    "tags": [],
+    "seasons": ["SUMMER"],
+    "purposes": ["TOURISM", "OUTDOOR"],
     "scalesWithDays": false
   },
   {
@@ -192,6 +351,31 @@
     "scalesWithDays": false
   },
   {
+    "id": "headlamp",
+    "name": "Rechargeable Headlamp",
+    "category": "Outdoor",
+    "weightKg": 0.18,
+    "volumeL": 0.4,
+    "liquidMl": 0,
+    "batteryMah": 1800,
+    "tags": ["LITHIUM_BATTERY"],
+    "seasons": ["ALL"],
+    "purposes": ["OUTDOOR"],
+    "scalesWithDays": false
+  },
+  {
+    "id": "dry_bag",
+    "name": "Waterproof Dry Bag (10L)",
+    "category": "Outdoor",
+    "weightKg": 0.25,
+    "volumeL": 0.6,
+    "liquidMl": 0,
+    "tags": [],
+    "seasons": ["ALL"],
+    "purposes": ["OUTDOOR"],
+    "scalesWithDays": false
+  },
+  {
     "id": "water_bottle",
     "name": "Reusable Water Bottle (Empty)",
     "category": "Outdoor",
@@ -200,7 +384,7 @@
     "liquidMl": 0,
     "tags": [],
     "seasons": ["ALL"],
-    "purposes": ["OUTDOOR", "LEISURE"],
+    "purposes": ["OUTDOOR", "TOURISM"],
     "scalesWithDays": false
   },
   {
@@ -210,9 +394,10 @@
     "weightKg": 0.85,
     "volumeL": 2.2,
     "liquidMl": 0,
+    "batteryMah": 2200,
     "tags": ["LITHIUM_BATTERY", "FRAGILE"],
     "seasons": ["ALL"],
-    "purposes": ["LEISURE", "OUTDOOR"],
+    "purposes": ["TOURISM", "OUTDOOR"],
     "scalesWithDays": false
   }
 ]

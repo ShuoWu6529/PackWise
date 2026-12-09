@@ -3,22 +3,22 @@ package com.packwise.policy;
 import com.packwise.model.Dimensions;
 
 /**
- * Standard full-service carrier tier: 1 personal item, 1 carry-on (10 kg), 1 checked bag (23 kg).
+ * Normal / standard economy carrier tier: 1 personal item + 1 carry-on (max 10 kg).
  */
 public class StandardAirlinePolicy extends AirlinePolicy {
     @Override
     public String getTierCode() {
-        return "STANDARD";
+        return "NORMAL";
     }
 
     @Override
     public String getTierName() {
-        return "Standard Airline";
+        return "Normal Airline";
     }
 
     @Override
     public String getDescription() {
-        return "1 Personal Item + 1 Carry-On (max 10 kg) + 1 Checked Bag (max 23 kg) included.";
+        return "Includes 1 Personal Item (max 8 kg) + 1 Carry-On (max 10 kg). Checked bags are extra.";
     }
 
     @Override
@@ -33,7 +33,7 @@ public class StandardAirlinePolicy extends AirlinePolicy {
 
     @Override
     public int getMaxCheckedBags() {
-        return 1;
+        return 0;
     }
 
     @Override

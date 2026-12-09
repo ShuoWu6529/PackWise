@@ -15,8 +15,9 @@ public final class AirlinePolicyFactory {
         }
         return switch (tierCode.trim().toUpperCase()) {
             case "BUDGET" -> new BudgetAirlinePolicy();
+            case "NORMAL", "STANDARD" -> new StandardAirlinePolicy();
             case "PREMIUM" -> new PremiumAirlinePolicy();
-            case "STANDARD" -> new StandardAirlinePolicy();
+            case "TRANSPACIFIC" -> new TranspacificAirlinePolicy();
             default -> throw new IllegalArgumentException("Unknown airline tier: " + tierCode);
         };
     }
@@ -25,7 +26,8 @@ public final class AirlinePolicyFactory {
         return List.of(
                 new BudgetAirlinePolicy(),
                 new StandardAirlinePolicy(),
-                new PremiumAirlinePolicy()
+                new PremiumAirlinePolicy(),
+                new TranspacificAirlinePolicy()
         );
     }
 }

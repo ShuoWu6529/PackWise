@@ -1,5 +1,6 @@
 package com.packwise.policy;
 
+import com.packwise.model.BatteryItem;
 import com.packwise.model.ItemTag;
 import com.packwise.model.Luggage;
 import com.packwise.model.PackableItem;
@@ -10,8 +11,9 @@ import java.util.List;
 
 /**
  * Enforces aviation security regulations:
- * - Liquids over 100ml are not permitted in cabin bags (Personal Item / Carry-On).
+ * - Liquids over 100 ml are not permitted in cabin bags (Personal Item / Carry-On).
  * - Lithium batteries (power banks, laptops, spare batteries) must travel in cabin bags, never in checked luggage.
+ * - Power banks / lithium batteries over 27,000 mAh (~100 Wh) are prohibited on commercial flights.
  */
 public class SecurityRule implements ComplianceRule {
     public static final int MAX_CABIN_LIQUID_ML = 100;
@@ -29,8 +31,8 @@ public class SecurityRule implements ComplianceRule {
                             bag.getId(),
                             item.getId(),
                             "\"" + item.getName() + "\" (" + item.getLiquidMl()
-                                    + "ml) exceeds the 100ml cabin liquid limit in " + bag.getName()
-                                    + ". Move to Checked Bag or downsize to <=100ml."
+                                    + " ml) exceeds the 100 ml cabin liquid limit in " + bag.getName()
+                                    + ". Move to Checked Bag or downsize to <=100 ml."
                     ));
                 }
 
@@ -44,22 +46,29 @@ public class SecurityRule implements ComplianceRule {
                                     + bag.getName() + ". Move it to your Carry-On or Personal Item."
                     ));
                 }
+
+                checkBatteryCapacity(item, bag.getId(), findings);
             }
         }
 
-        // Helpful reminder for unpacked lithium batteries
+        // Check unpacked items for >27,000 mAh flight prohibition (general battery reminders live in TipsEngine)
         for (PackableItem item : trip.getUnpackedItems()) {
-            if (item.hasTag(ItemTag.LITHIUM_BATTERY)) {
-                findings.add(new ComplianceFinding(
-                        ComplianceSeverity.TIP,
-                        "Battery Reminder",
-                        null,
-                        item.getId(),
-                        "Remember to pack \"" + item.getName() + "\" in a cabin bag (Personal Item or Carry-On)."
-                ));
-            }
+            checkBatteryCapacity(item, null, findings);
         }
 
         return findings;
+    }
+
+    private void checkBatteryCapacity(PackableItem item, String bagId, List<ComplianceFinding> findings) {
+        if (item instanceof BatteryItem battery && battery.getBatteryMah() > BatteryItem.MAX_AIRLINE_MAH) {
+            findings.add(new ComplianceFinding(
+                    ComplianceSeverity.PROHIBITED,
+                    "Security (Battery Capacity)",
+                    bagId,
+                    item.getId(),
+                    "PROHIBITED: \"" + item.getName() + "\" (" + battery.getBatteryMah()
+                            + " mAh) exceeds the 27,000 mAh (100 Wh) FAA/IATA flight limit and cannot be brought onboard."
+            ));
+        }
     }
 }

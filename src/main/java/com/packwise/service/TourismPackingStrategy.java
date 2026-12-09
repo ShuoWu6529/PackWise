@@ -9,10 +9,10 @@ import com.packwise.model.TripPurpose;
 import java.util.EnumSet;
 import java.util.List;
 
-public class LeisurePackingStrategy extends AbstractPackingStrategy {
+public class TourismPackingStrategy extends AbstractPackingStrategy {
     @Override
     protected TripPurpose targetPurpose() {
-        return TripPurpose.LEISURE;
+        return TripPurpose.TOURISM;
     }
 
     @Override

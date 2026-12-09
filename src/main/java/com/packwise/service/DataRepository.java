@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.packwise.model.Destination;
 import com.packwise.model.ItemTag;
 import com.packwise.model.PackableItem;
+import com.packwise.model.PackableItemFactory;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -66,6 +67,7 @@ public class DataRepository {
         public double weightKg;
         public double volumeL;
         public int liquidMl;
+        public int batteryMah;
         public List<String> tags = new ArrayList<>();
         public List<String> seasons = new ArrayList<>();
         public List<String> purposes = new ArrayList<>();
@@ -84,12 +86,14 @@ public class DataRepository {
                 }
             }
 
-            return new PackableItem(
+            return PackableItemFactory.create(
+                    null,
                     displayName,
                     category,
                     weightKg * multiplier,
                     volumeL * multiplier,
                     liquidMl,
+                    batteryMah,
                     parsedTags
             );
         }

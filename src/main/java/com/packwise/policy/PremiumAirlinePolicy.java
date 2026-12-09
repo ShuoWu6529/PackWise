@@ -3,7 +3,7 @@ package com.packwise.policy;
 import com.packwise.model.Dimensions;
 
 /**
- * Premium / business-class carrier tier: generous cabin weight and 2 checked bags (32 kg each).
+ * Premium carrier tier: 1 personal item + 1 carry-on (14 kg) + 1 checked bag (23 kg).
  */
 public class PremiumAirlinePolicy extends AirlinePolicy {
     @Override
@@ -18,7 +18,7 @@ public class PremiumAirlinePolicy extends AirlinePolicy {
 
     @Override
     public String getDescription() {
-        return "1 Personal Item + 1 Carry-On (max 14 kg) + 2 Checked Bags (max 32 kg each) included.";
+        return "Includes 1 Personal Item + 1 Carry-On (max 14 kg) + 1 Checked Bag (max 23 kg).";
     }
 
     @Override
@@ -33,7 +33,7 @@ public class PremiumAirlinePolicy extends AirlinePolicy {
 
     @Override
     public int getMaxCheckedBags() {
-        return 2;
+        return 1;
     }
 
     @Override
@@ -48,7 +48,7 @@ public class PremiumAirlinePolicy extends AirlinePolicy {
 
     @Override
     public double getMaxCheckedWeightKg() {
-        return 32.0;
+        return 23.0;
     }
 
     @Override

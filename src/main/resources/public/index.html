@@ -57,6 +57,22 @@
       </div>
     </section>
 
+    <!-- Always-on warning when user carries above the normally allowed luggage amount -->
+    <section id="overAllowanceBanner" class="over-allowance-banner hidden" role="alert" aria-live="polite"></section>
+
+    <!-- Add extra luggage toolbar -->
+    <section class="luggage-toolbar" aria-label="Add extra luggage">
+      <div class="toolbar-info">
+        <span class="toolbar-title">Add extra luggage</span>
+        <span class="toolbar-sub">Adding bags above your airline tier's normal allowance keeps an extra-baggage warning active.</span>
+      </div>
+      <div class="toolbar-buttons">
+        <button type="button" class="btn btn-outline" data-add-bag="PERSONAL_ITEM">+ Personal item</button>
+        <button type="button" class="btn btn-outline" data-add-bag="CARRY_ON">+ Carry-on</button>
+        <button type="button" class="btn btn-outline" data-add-bag="CHECKED_BAG">+ Checked bag</button>
+      </div>
+    </section>
+
     <!-- Packing board: To pack + one column per bag -->
     <section class="board" aria-label="Packing board">
       <section class="column pack-column" id="unpackedPanel" aria-labelledby="unpackedTitle">
@@ -78,8 +94,17 @@
             </summary>
             <form id="addItemForm" class="add-form">
               <label class="field">
+                <span>Item type</span>
+                <select id="itemTypeSelect">
+                  <option value="GENERAL">General (Clothing, Shoes, Gear)</option>
+                  <option value="LIQUID">Liquid / Toiletry</option>
+                  <option value="BATTERY">Battery / Power Bank</option>
+                  <option value="FOOD">Food / Meat / Produce</option>
+                </select>
+              </label>
+              <label class="field">
                 <span>Item name</span>
-                <input id="itemName" type="text" placeholder="e.g. Cologne 150ml, Beef Jerky" required />
+                <input id="itemName" type="text" placeholder="e.g. Winter Coat" required />
               </label>
               <div class="field-row">
                 <label class="field">
@@ -90,18 +115,16 @@
                   <span>Volume (L)</span>
                   <input id="itemVolume" type="number" step="0.1" min="0" value="1.0" required />
                 </label>
-                <label class="field">
-                  <span>Liquid (ml)</span>
-                  <input id="itemLiquidMl" type="number" step="10" min="0" value="0" />
-                </label>
               </div>
-              <fieldset class="tag-checks">
-                <legend>Tags</legend>
-                <label class="chip-check"><input type="checkbox" name="itemTag" value="LIQUID" /> Liquid</label>
-                <label class="chip-check"><input type="checkbox" name="itemTag" value="LITHIUM_BATTERY" /> Li-ion battery</label>
-                <label class="chip-check"><input type="checkbox" name="itemTag" value="PROHIBITED_FOOD" /> Meat / produce</label>
-                <label class="chip-check"><input type="checkbox" name="itemTag" value="FRAGILE" /> Fragile</label>
-              </fieldset>
+              <label class="field hidden" id="liquidField">
+                <span>Liquid volume (ml) — max 100 ml in cabin</span>
+                <input id="itemLiquidMl" type="number" step="10" min="0" value="150" />
+              </label>
+              <label class="field hidden" id="batteryField">
+                <span>Battery capacity (mAh) — max 27,000 mAh</span>
+                <input id="itemBatteryMah" type="number" step="1000" min="0" value="20000" />
+              </label>
+              <label class="chip-check"><input id="itemFragile" type="checkbox" /> Mark as fragile</label>
               <button type="submit" class="btn btn-secondary">Add to list</button>
             </form>
           </details>
@@ -114,17 +137,19 @@
       <div id="bagsGrid" class="bags-grid"></div>
     </section>
 
-    <!-- Compliance, recommendation, tips -->
+    <!-- Compliance violations (left) vs Luggage advisory & tips (right) -->
     <section class="insights" id="tipsPanel" aria-label="Checks and tips">
       <section class="panel" aria-labelledby="checksTitle">
         <h2 id="checksTitle">Compliance checks</h2>
+        <p class="panel-sub">Active violations &amp; warnings — airline limits, overflow, security, and customs bans.</p>
         <div id="findingsList" class="findings-list"></div>
       </section>
 
       <section class="panel" aria-labelledby="adviceTitle">
-        <h2 id="adviceTitle">Recommended luggage</h2>
+        <h2 id="adviceTitle">Luggage advisor &amp; tips</h2>
+        <p class="panel-sub">Recommended bag specs, seasonal guidance, and general travel reminders.</p>
         <div id="advisoryBox" class="advisory-card"></div>
-        <h2 class="subhead">Travel tips</h2>
+        <h3 class="subhead">Travel tips &amp; reminders</h3>
         <ul id="tipsList" class="tips-list"></ul>
       </section>
     </section>

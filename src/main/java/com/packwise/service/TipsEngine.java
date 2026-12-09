@@ -40,6 +40,14 @@ public class TipsEngine implements TripObserver {
                     totalVol, recommendedBagType));
         }
 
+        // Seasonal packing reminder
+        switch (trip.getSeason()) {
+            case WINTER -> tips.add("In the winter, pack dense, insulated clothing and thermal layers.");
+            case SPRING -> tips.add("In the spring, pack light layers and rain protection for unpredictable weather.");
+            case SUMMER -> tips.add("In the summer, pack breathable, lightweight fabrics and sun protection.");
+            case FALL -> tips.add("In the fall, pack versatile mid-weight layers for cool mornings and evenings.");
+        }
+
         if (dest.isRainyIn(trip.getSeason()) || trip.getPurpose() == TripPurpose.OUTDOOR) {
             features.add("Waterproof / Weather-Resistant Shell");
             tips.add("Look for a waterproof or weather-resistant bag for " + dest.getName() + " in " + trip.getSeason() + ".");
@@ -54,6 +62,7 @@ public class TipsEngine implements TripObserver {
         boolean hasBattery = trip.getAllItems().stream().anyMatch(i -> i.hasTag(ItemTag.LITHIUM_BATTERY));
         if (hasBattery) {
             features.add("Quick-Access Cabin Tech Pocket");
+            tips.add("Power banks must be under 27,000 mAh (100 Wh) and packed in your carry-on or personal item.");
         }
 
         if (trip.getPurpose() == TripPurpose.BUSINESS) {
@@ -66,7 +75,7 @@ public class TipsEngine implements TripObserver {
             tips.add(dest.getAdvisoryTip());
         }
 
-        tips.add("Customs note (" + dest.getName() + "): " + dest.getCustomsSummary());
+        tips.add("No meat products allowed without declaration (" + dest.getName() + "): " + dest.getCustomsSummary());
 
         this.recommendedFeatures = features;
         this.dynamicTips = tips;

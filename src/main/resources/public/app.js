@@ -1,4 +1,5 @@
 let appState = null;
+let airlineTiersCatalog = [];
 
 async function api(path, method = "GET", body = null) {
   const opts = { method, headers: {} };
@@ -24,10 +25,14 @@ function showToast(msg) {
 
 async function init() {
   const catalog = await api("/api/catalog");
+  airlineTiersCatalog = catalog.airlineTiers || [];
   populateSelect("destinationSelect", catalog.destinations.map(d => ({ value: d.code, label: d.name })));
   populateSelect("seasonSelect", catalog.seasons.map(s => ({ value: s, label: titleCase(s) })));
   populateSelect("purposeSelect", catalog.purposes.map(p => ({ value: p, label: titleCase(p) })));
-  populateSelect("airlineSelect", catalog.airlineTiers.map(a => ({ value: a.tierCode, label: a.tierName })));
+  populateSelect("airlineSelect", airlineTiersCatalog.map(a => ({
+    value: a.tierCode,
+    label: `${a.tierName} (${formatAllowanceShort(a)})`
+  })));
 
   appState = await api("/api/state");
   syncTripForm(appState.trip);
@@ -61,26 +66,71 @@ function wireEvents() {
     render();
   });
 
+  const itemTypeSelect = document.getElementById("itemTypeSelect");
+  const liquidField = document.getElementById("liquidField");
+  const batteryField = document.getElementById("batteryField");
+  const itemNameInput = document.getElementById("itemName");
+
+  const syncItemTypeFields = () => {
+    const type = itemTypeSelect.value;
+    liquidField.classList.toggle("hidden", type !== "LIQUID");
+    batteryField.classList.toggle("hidden", type !== "BATTERY");
+    const placeholders = {
+      GENERAL: "e.g. Winter Coat, Sneakers",
+      LIQUID: "e.g. Cologne 150ml, Shampoo",
+      BATTERY: "e.g. Power Bank, Spare Battery",
+      FOOD: "e.g. Beef Jerky, Fresh Fruit"
+    };
+    itemNameInput.placeholder = placeholders[type] || "Item name";
+  };
+  itemTypeSelect.addEventListener("change", syncItemTypeFields);
+  syncItemTypeFields();
+
   document.getElementById("addItemForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const tags = Array.from(document.querySelectorAll('input[name="itemTag"]:checked')).map(c => c.value);
+    const itemType = itemTypeSelect.value;
+    const tags = document.getElementById("itemFragile").checked ? ["FRAGILE"] : [];
     appState = await api("/api/items", "POST", {
-      name: document.getElementById("itemName").value,
-      category: "Custom",
+      itemType,
+      name: itemNameInput.value,
+      category: itemType === "GENERAL" ? "Custom" : titleCase(itemType),
       weightKg: parseFloat(document.getElementById("itemWeight").value) || 0,
       volumeL: parseFloat(document.getElementById("itemVolume").value) || 0,
-      liquidMl: parseInt(document.getElementById("itemLiquidMl").value, 10) || 0,
+      liquidMl: itemType === "LIQUID" ? (parseInt(document.getElementById("itemLiquidMl").value, 10) || 0) : 0,
+      batteryMah: itemType === "BATTERY" ? (parseInt(document.getElementById("itemBatteryMah").value, 10) || 0) : 0,
       tags,
       targetBagId: "UNPACKED"
     });
     document.getElementById("addItemForm").reset();
     document.getElementById("itemWeight").value = "0.5";
     document.getElementById("itemVolume").value = "1.0";
-    document.getElementById("itemLiquidMl").value = "0";
+    document.getElementById("itemLiquidMl").value = "150";
+    document.getElementById("itemBatteryMah").value = "20000";
+    syncItemTypeFields();
     render();
   });
 
   setupDropZone(document.getElementById("unpackedDropZone"));
+
+  document.querySelectorAll("[data-add-bag]").forEach(btn => {
+    btn.addEventListener("click", async () => {
+      appState = await api("/api/luggage", "POST", { category: btn.dataset.addBag });
+      render();
+    });
+  });
+}
+
+function formatAllowanceShort(tier) {
+  const parts = [];
+  if (tier.maxPersonalItems > 0) parts.push(`${tier.maxPersonalItems} Personal`);
+  if (tier.maxCarryOns > 0) parts.push(`${tier.maxCarryOns} Carry-On`);
+  if (tier.maxCheckedBags > 0) parts.push(`${tier.maxCheckedBags} Checked`);
+  return parts.join(" + ");
+}
+
+async function removeBag(bagId) {
+  appState = await api(`/api/luggage/${bagId}`, "DELETE");
+  render();
 }
 
 /* ================= DRAG & DROP ================= */
@@ -189,14 +239,20 @@ async function editItem(item) {
   const newVol = prompt(`Edit volume (L) for "${item.name}":`, item.volumeL);
   if (newVol === null) return;
   let newLiquid = item.liquidMl;
-  if (item.liquidMl > 0 || (item.tags && item.tags.includes("LIQUID"))) {
+  if (item.itemType === "LIQUID" || item.liquidMl > 0) {
     const liqInput = prompt(`Edit liquid volume (ml) for "${item.name}":`, item.liquidMl);
     if (liqInput !== null) newLiquid = parseInt(liqInput, 10) || 0;
+  }
+  let newBatteryMah = item.batteryMah || null;
+  if (item.itemType === "BATTERY" || item.batteryMah > 0) {
+    const mahInput = prompt(`Edit battery capacity (mAh) for "${item.name}" (max 27,000 mAh):`, item.batteryMah || 20000);
+    if (mahInput !== null) newBatteryMah = parseInt(mahInput, 10) || 0;
   }
   appState = await api(`/api/items/${item.id}`, "PUT", {
     weightKg: parseFloat(newWeight),
     volumeL: parseFloat(newVol),
-    liquidMl: newLiquid
+    liquidMl: newLiquid,
+    batteryMah: newBatteryMah
   });
   render();
 }
@@ -349,7 +405,7 @@ function toggleItemMenu(anchor, item, currentContainerId) {
     ...appState.trip.luggageContainers.map(b => ({
       id: b.id,
       category: b.category,
-      label: BAG_SHORT_LABELS[b.category] || escapeHtml(b.name)
+      label: escapeHtml(b.name.replace(/\s*\(\d+L\)/, ""))
     }))
   ];
   destinations.forEach(dest => {
@@ -408,6 +464,7 @@ function createItemCard(item, currentContainerId) {
   card.addEventListener("dragend", endDrag);
 
   const liquidText = item.liquidMl > 0 ? ` · ${item.liquidMl} ml` : "";
+  const batteryText = item.batteryMah > 0 ? ` · ${item.batteryMah.toLocaleString()} mAh` : "";
   const tagsHtml = (item.tags || [])
     .map(t => `<span class="tag ${t}">${escapeHtml(tagLabel(t))}</span>`).join("");
 
@@ -424,7 +481,7 @@ function createItemCard(item, currentContainerId) {
     <div class="item-main">
       <span class="item-name" title="${escapeHtml(item.name)}">${escapeHtml(item.name)}</span>
       <div class="item-sub">
-        <span class="item-specs">${item.weightKg.toFixed(2)} kg · ${item.volumeL.toFixed(1)} L${liquidText}</span>
+        <span class="item-specs">${item.weightKg.toFixed(2)} kg · ${item.volumeL.toFixed(1)} L${liquidText}${batteryText}</span>
         ${tagsHtml}
       </div>
     </div>
@@ -489,6 +546,14 @@ function render() {
     </dl>
   `;
 
+  const overBanner = document.getElementById("overAllowanceBanner");
+  if (trip.aboveAllowedAmount) {
+    overBanner.classList.remove("hidden");
+    overBanner.textContent = `Warning: You are carrying above the normally allowed amount for ${policy.tierName} (${formatAllowanceShort(policy)}). Extra baggage fees may apply.`;
+  } else {
+    overBanner.classList.add("hidden");
+  }
+
   // To pack column
   const unpackedZone = document.getElementById("unpackedDropZone");
   unpackedZone.innerHTML = "";
@@ -531,6 +596,7 @@ function render() {
             <p class="column-meta">${escapeHtml(bag.dimensions)} · ${bag.cabinBag ? "Cabin bag" : "Checked hold"}</p>
           </div>
           ${bagIssues}
+          <button type="button" class="icon-btn remove-bag-btn" title="Remove this bag (packed items return to To pack)" aria-label="Remove ${escapeHtml(bag.name)}">${ICONS.remove}</button>
         </div>
         ${overflowBadge}
         <div class="meters">
@@ -542,6 +608,7 @@ function render() {
       <div class="luggage-cavity item-list"></div>
     `;
 
+    unit.querySelector(".remove-bag-btn").addEventListener("click", () => removeBag(bag.id));
     const cavity = unit.querySelector(".luggage-cavity");
     if (bag.items.length === 0) {
       cavity.innerHTML = `<div class="empty-drop">${ICONS.drop}<span>Drag items here</span></div>`;

@@ -5,6 +5,7 @@ import com.packwise.model.Luggage;
 import com.packwise.model.Season;
 import com.packwise.model.Trip;
 import com.packwise.model.TripPurpose;
+import com.packwise.policy.AirlineLimitRule;
 import com.packwise.policy.AirlinePolicy;
 import com.packwise.policy.AirlinePolicyFactory;
 import com.packwise.service.DataRepository;
@@ -72,14 +73,15 @@ public class Main {
                     }
                 }
             }
-            session.addCustomItem(req.name, req.category, req.weightKg, req.volumeL, req.liquidMl, tags, req.targetBagId);
+            session.addCustomItem(req.itemType, req.name, req.category, req.weightKg, req.volumeL,
+                    req.liquidMl, req.batteryMah, tags, req.targetBagId);
             ctx.json(buildStatePayload(session));
         });
 
         app.put("/api/items/{id}", ctx -> {
             String itemId = ctx.pathParam("id");
             UpdateItemRequest req = ctx.bodyAsClass(UpdateItemRequest.class);
-            session.updateItemSizing(itemId, req.weightKg, req.volumeL, req.liquidMl);
+            session.updateItemSizing(itemId, req.weightKg, req.volumeL, req.liquidMl, req.batteryMah);
             ctx.json(buildStatePayload(session));
         });
 
@@ -93,6 +95,18 @@ public class Main {
             String itemId = ctx.pathParam("id");
             MoveItemRequest req = ctx.bodyAsClass(MoveItemRequest.class);
             session.moveItem(itemId, req.targetContainerId);
+            ctx.json(buildStatePayload(session));
+        });
+
+        app.post("/api/luggage", ctx -> {
+            AddLuggageRequest req = ctx.bodyAsClass(AddLuggageRequest.class);
+            session.addExtraLuggage(req.category);
+            ctx.json(buildStatePayload(session));
+        });
+
+        app.delete("/api/luggage/{id}", ctx -> {
+            String luggageId = ctx.pathParam("id");
+            session.removeLuggage(luggageId);
             ctx.json(buildStatePayload(session));
         });
 
@@ -110,6 +124,7 @@ public class Main {
         tripDto.put("purpose", trip.getPurpose());
         tripDto.put("durationDays", trip.getDurationDays());
         tripDto.put("airlinePolicy", policy);
+        tripDto.put("aboveAllowedAmount", AirlineLimitRule.isAboveAllowedAmount(trip));
         tripDto.put("totalItemsVolumeL", trip.getTotalItemsVolumeL());
         tripDto.put("totalItemsWeightKg", trip.getTotalItemsWeightKg());
         tripDto.put("unpackedItems", trip.getUnpackedItems());
@@ -160,11 +175,13 @@ public class Main {
     }
 
     public static class AddItemRequest {
+        public String itemType;
         public String name;
         public String category;
         public double weightKg;
         public double volumeL;
         public int liquidMl;
+        public int batteryMah;
         public List<String> tags;
         public String targetBagId;
     }
@@ -173,9 +190,14 @@ public class Main {
         public double weightKg;
         public double volumeL;
         public Integer liquidMl;
+        public Integer batteryMah;
     }
 
     public static class MoveItemRequest {
         public String targetContainerId;
+    }
+
+    public static class AddLuggageRequest {
+        public String category;
     }
 }

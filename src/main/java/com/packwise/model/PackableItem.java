@@ -59,6 +59,10 @@ public class PackableItem {
         return category;
     }
 
+    public String getItemType() {
+        return "GENERAL";
+    }
+
     public double getWeightKg() {
         return weightKg;
     }

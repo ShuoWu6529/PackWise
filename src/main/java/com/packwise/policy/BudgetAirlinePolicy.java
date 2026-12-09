@@ -3,7 +3,7 @@ package com.packwise.policy;
 import com.packwise.model.Dimensions;
 
 /**
- * Budget / low-cost carrier tier: strict personal-item-only allowance and tight weight caps.
+ * Budget / low-cost carrier tier: 1 personal item only (max 7 kg).
  */
 public class BudgetAirlinePolicy extends AirlinePolicy {
     @Override
@@ -18,7 +18,7 @@ public class BudgetAirlinePolicy extends AirlinePolicy {
 
     @Override
     public String getDescription() {
-        return "1 Personal Item (max 7 kg) included; Carry-On & Checked bags incur extra fees.";
+        return "Includes 1 Personal Item only (max 7 kg). No free Carry-On or Checked Bag.";
     }
 
     @Override

@@ -71,6 +71,15 @@ public class Trip {
         luggageContainers.add(luggage);
     }
 
+    public Optional<Luggage> removeLuggageById(String luggageId) {
+        for (int i = 0; i < luggageContainers.size(); i++) {
+            if (luggageContainers.get(i).getId().equals(luggageId)) {
+                return Optional.of(luggageContainers.remove(i));
+            }
+        }
+        return Optional.empty();
+    }
+
     public Optional<Luggage> findLuggageById(String luggageId) {
         return luggageContainers.stream().filter(l -> l.getId().equals(luggageId)).findFirst();
     }

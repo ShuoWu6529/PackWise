@@ -2,6 +2,6 @@ package com.packwise.model;
 
 public enum TripPurpose {
     BUSINESS,
-    LEISURE,
+    TOURISM,
     OUTDOOR
 }
